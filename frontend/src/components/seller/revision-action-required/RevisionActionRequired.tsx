@@ -8,6 +8,7 @@ import { fetchApi } from "@/lib/fetch-api";
 import { useSellerProfile, updateCachedProfile } from "@/hooks/useSellerProfile";
 import styles from "./RevisionActionRequired.module.css";
 import { validateFileSize } from "@/lib/file-validation";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export interface RevisionActionRequiredProps {
   initialAddress?: string;
@@ -79,7 +80,7 @@ export const RevisionActionRequired: React.FC<RevisionActionRequiredProps> = ({
       try {
         const res = await fetchApi("/api/seller/profile");
         if (res.status === 401) {
-          router.replace("/seller/login?callbackUrl=/seller/revision");
+          router.replace(sellerRoute("/seller/login?callbackUrl=/seller/revision"));
           return;
         }
         if (res.ok) {
@@ -434,7 +435,7 @@ export const RevisionActionRequired: React.FC<RevisionActionRequiredProps> = ({
         }
 
         alert("Flagged document resubmitted successfully! Your application is now back under review.");
-        router.push("/seller/verification-status");
+        router.push(sellerRoute("/seller/verification-status"));
       } else {
         const data = await res.json();
         alert(data.message || "Failed to resubmit document. Please try again.");
@@ -1162,7 +1163,7 @@ export const RevisionActionRequired: React.FC<RevisionActionRequiredProps> = ({
           <div className={styles.divider} />
 
           <div className={styles.actionFooter}>
-            <Link href="/seller/verification-status" className={styles.backBtn}>
+            <Link href={sellerRoute("/seller/verification-status")} className={styles.backBtn}>
               Back to Status
             </Link>
             <button type="submit" className={styles.submitBtn} disabled={submitting}>

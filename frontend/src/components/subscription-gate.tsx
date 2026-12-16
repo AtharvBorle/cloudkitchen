@@ -5,6 +5,7 @@ import { ReactNode } from "react";
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
 import { performLogout } from "@/lib/logout";
+import { sellerRoute } from "@/lib/portal-urls";
 
 interface SubscriptionGateProps {
     children: ReactNode;
@@ -35,7 +36,7 @@ export default function SubscriptionGate({ children, verificationStatus, hasActi
                         <button onClick={() => performLogout({ role: "SELLER" })} style={{ padding: "12px 24px", backgroundColor: "#f1f5f9", color: "#475569", borderRadius: "8px", border: "none", fontFamily: "inherit", fontWeight: "600", cursor: "pointer", display: "inline-block" }}>
                             Sign Out
                         </button>
-                        <Link href="/seller/verification-status" style={{ padding: "12px 24px", backgroundColor: "#f97316", color: "white", borderRadius: "8px", textDecoration: "none", fontWeight: "600", display: "inline-block" }}>
+                        <Link href={sellerRoute("/seller/verification-status")} style={{ padding: "12px 24px", backgroundColor: "#f97316", color: "white", borderRadius: "8px", textDecoration: "none", fontWeight: "600", display: "inline-block" }}>
                             View Status
                         </Link>
                     </div>
@@ -60,7 +61,7 @@ export default function SubscriptionGate({ children, verificationStatus, hasActi
                         <button onClick={() => performLogout({ role: "SELLER" })} style={{ padding: "12px 24px", backgroundColor: "#f1f5f9", color: "#475569", borderRadius: "8px", border: "none", fontFamily: "inherit", fontWeight: "600", cursor: "pointer", display: "inline-block" }}>
                             Sign Out
                         </button>
-                        <Link href="/seller/revision" style={{ padding: "12px 24px", backgroundColor: "#f97316", color: "white", borderRadius: "8px", textDecoration: "none", fontWeight: "600", display: "inline-block" }}>
+                        <Link href={sellerRoute("/seller/revision")} style={{ padding: "12px 24px", backgroundColor: "#f97316", color: "white", borderRadius: "8px", textDecoration: "none", fontWeight: "600", display: "inline-block" }}>
                             Update Documents
                         </Link>
                     </div>
@@ -103,7 +104,7 @@ export default function SubscriptionGate({ children, verificationStatus, hasActi
                         Your profile is approved! Just one last step: activate your subscription to unlock your professional kitchen dashboard.
                     </p>
                     <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-                        <Link href="/seller/payment" className="btn btn-coral" style={{ padding: "14px", borderRadius: "12px", textDecoration: "none", fontWeight: "700", fontSize: "1.05rem", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
+                        <Link href={sellerRoute("/seller/payment")} className="btn btn-coral" style={{ padding: "14px", borderRadius: "12px", textDecoration: "none", fontWeight: "700", fontSize: "1.05rem", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
                             Pay Subscription & Finish
                         </Link>
                         <button onClick={() => performLogout({ role: "SELLER" })} style={{ padding: "12px", color: "#94a3b8", backgroundColor: "transparent", border: "none", fontFamily: "inherit", cursor: "pointer", fontSize: "0.9rem", fontWeight: "600" }}>

@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import ResponsiveManageRiders from "@/components/seller/delivery/responsive/ResponsiveManageRiders";
 import { fetchApi } from "@/lib/fetch-api";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export default function ResponsiveManageRidersPage() {
   const router = useRouter();
@@ -49,7 +50,7 @@ export default function ResponsiveManageRidersPage() {
   }, []);
 
   const handleSelectRider = (rider: any) => {
-    router.push(`/seller/delivery/handover?riderId=${rider.id}`);
+    router.push(sellerRoute(`/seller/delivery/handover?riderId=${rider.id}`));
   };
 
   return (
@@ -58,7 +59,7 @@ export default function ResponsiveManageRidersPage() {
       totalCodAmount={`₹${totalCod.toLocaleString("en-IN")}`}
       riders={riders}
       onSelectRider={handleSelectRider}
-      onBack={() => router.push("/seller/delivery")}
+      onBack={() => router.push(sellerRoute("/seller/delivery"))}
     />
   );
 }

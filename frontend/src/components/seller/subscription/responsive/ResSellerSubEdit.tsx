@@ -26,6 +26,7 @@ import {
 import { PREDEFINED_MEAL_SLOTS, MealSlotDefinition, normalizeMealSlotIds } from "@/lib/meal-slots";
 import Link from "next/link";
 import styles from "./ResSellerSubEdit.module.css";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export interface MealServingTiming {
   id: string;
@@ -281,7 +282,7 @@ export const ResSellerSubEdit: React.FC<ResSellerSubEditProps> = ({
     } else if (typeof window !== "undefined" && window.history.length > 1) {
       router.back();
     } else {
-      router.push("/seller/subscription");
+      router.push(sellerRoute("/seller/subscription"));
     }
   };
 
@@ -390,7 +391,7 @@ export const ResSellerSubEdit: React.FC<ResSellerSubEditProps> = ({
     } else {
       setToastMessage("Changes Saved Successfully!");
       setTimeout(() => {
-        router.push("/seller/subscription");
+        router.push(sellerRoute("/seller/subscription"));
       }, 900);
     }
   };
@@ -402,7 +403,7 @@ export const ResSellerSubEdit: React.FC<ResSellerSubEditProps> = ({
     if (onDiscard) {
       onDiscard();
     } else {
-      router.push("/seller/subscription");
+      router.push(sellerRoute("/seller/subscription"));
     }
   };
 
@@ -415,7 +416,7 @@ export const ResSellerSubEdit: React.FC<ResSellerSubEditProps> = ({
     } else {
       setToastMessage("Plan Archived Successfully");
       setTimeout(() => {
-        router.push("/seller/subscription");
+        router.push(sellerRoute("/seller/subscription"));
       }, 900);
     }
   };
@@ -443,7 +444,7 @@ export const ResSellerSubEdit: React.FC<ResSellerSubEditProps> = ({
             <button
               type="button"
               className={styles.moreButton}
-              onClick={() => router.push("/seller/notifications")}
+              onClick={() => router.push(sellerRoute("/seller/notifications"))}
               aria-label="Notifications"
               title="Notifications"
             >

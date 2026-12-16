@@ -8,6 +8,7 @@ import { validateEmail } from "@/lib/email-validation";
 import { PhoneInput } from "@/components/common/PhoneInput/PhoneInput";
 import { PasswordInput } from "@/components/common/PasswordInput/PasswordInput";
 import styles from "./ResponsiveAddAgent.module.css";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export interface ResponsiveAddAgentFormData {
   fullName: string;
@@ -75,7 +76,7 @@ export const ResponsiveAddAgent: React.FC<ResponsiveAddAgentProps> = ({
       onCancel();
       return;
     }
-    router.push("/seller/delivery/riders");
+    router.push(sellerRoute("/seller/delivery/riders"));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -131,7 +132,7 @@ export const ResponsiveAddAgent: React.FC<ResponsiveAddAgentProps> = ({
           if (onSubmitSuccess) {
             onSubmitSuccess(data);
           } else {
-            router.push("/seller/delivery/riders");
+            router.push(sellerRoute("/seller/delivery/riders"));
           }
         }, 800);
       } else {
@@ -177,7 +178,7 @@ export const ResponsiveAddAgent: React.FC<ResponsiveAddAgentProps> = ({
           <button
             type="button"
             className={styles.iconButton}
-            onClick={() => router.push("/seller/notifications")}
+            onClick={() => router.push(sellerRoute("/seller/notifications"))}
             aria-label="Notifications"
             title="Notifications"
           >

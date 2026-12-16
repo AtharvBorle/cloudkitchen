@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Plus, Tag, Percent, ArrowUpRight, TrendingUp, AlertCircle, Edit2, Trash2, CheckCircle2, Search, X } from "lucide-react";
 import { fetchApi } from "@/lib/fetch-api";
 import PaginationControls from "../common/PaginationControls";
+import { sellerRoute } from "@/lib/portal-urls";
 
 interface SellerOffersClientProps {
     sellerId: string;
@@ -348,7 +349,7 @@ export default function SellerOffersClient({
                     </div>
 
                     <Link
-                        href="/seller/offers/create"
+                        href={sellerRoute("/seller/offers/create")}
                         style={{
                             display: "inline-flex",
                             alignItems: "center",
@@ -420,7 +421,7 @@ export default function SellerOffersClient({
                             <h3 style={{ fontSize: "16px", fontWeight: 700, color: "#0F172A", margin: "0 0 6px" }}>No offers found</h3>
                             <p style={{ fontSize: "13px", color: "#64748B", margin: "0 0 16px" }}>Create dynamic promo codes and item discounts to attract more orders.</p>
                             <Link
-                                href="/seller/offers/create"
+                                href={sellerRoute("/seller/offers/create")}
                                 style={{
                                     display: "inline-flex",
                                     alignItems: "center",
@@ -542,7 +543,7 @@ export default function SellerOffersClient({
                                             <td style={{ padding: "14px 16px", textAlign: "right" }}>
                                                 <div style={{ display: "inline-flex", gap: "8px" }}>
                                                     <Link
-                                                        href={`/seller/offers/edit?id=${offer.id}`}
+                                                        href={sellerRoute(`/seller/offers/edit?id=${offer.id}`)}
                                                         style={{
                                                             padding: "6px",
                                                             borderRadius: "6px",

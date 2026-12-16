@@ -7,8 +7,8 @@ export interface PrivacyHeaderProps {
 }
 
 export const PrivacyHeader: React.FC<PrivacyHeaderProps> = ({
-  title = "Privacy Policy",
-  subtitle = "Learn how Neo Cloud Kitchen protects your personal data, handles delivery locations, and secures payment transactions.",
+  title = "Privacy Policy - Customer App",
+  subtitle = "Learn how NeoCloudBites Private Limited collects, uses, stores, protects, and deletes customer data.",
 }) => {
   return (
     <div className={styles.headerContainer}>

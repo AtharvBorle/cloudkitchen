@@ -9,6 +9,7 @@ import ResponsiveNavMenu from "../../nav/ResponsiveNavMenu";
 import styles from "./ResponsiveDelivery.module.css";
 import { useSellerProfile, isGenericFallbackName } from "@/hooks/useSellerProfile";
 import { useSellerNotifications } from "@/hooks/useSellerNotifications";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export interface ResponsiveRiderItem {
   id: string;
@@ -65,7 +66,7 @@ export const ResponsiveDelivery: React.FC<ResponsiveDeliveryProps> = ({
     if (onSelectRider) {
       onSelectRider(rider);
     } else {
-      router.push(`/seller/delivery/handover?riderId=${encodeURIComponent(rider.id)}`);
+      router.push(sellerRoute(`/seller/delivery/handover?riderId=${encodeURIComponent(rider.id)}`));
     }
   };
 
@@ -97,7 +98,7 @@ export const ResponsiveDelivery: React.FC<ResponsiveDeliveryProps> = ({
             >
               <MenuIcon size={24} />
             </button>
-            <Link href="/seller/dashboard" className={styles.headerLogoLink} title="Neo Cloud Bites">
+            <Link href={sellerRoute("/seller/dashboard")} className={styles.headerLogoLink} title="Neo Cloud Bites">
               <div className={styles.headerLogoWrapper}>
                 <Image
                   src="/images/logo-nav.png"
@@ -117,7 +118,7 @@ export const ResponsiveDelivery: React.FC<ResponsiveDeliveryProps> = ({
             <button
               type="button"
               className={styles.iconButton}
-              onClick={() => router.push("/seller/notifications")}
+              onClick={() => router.push(sellerRoute("/seller/notifications"))}
               aria-label="Notifications"
               title="Notifications"
             >
@@ -127,7 +128,7 @@ export const ResponsiveDelivery: React.FC<ResponsiveDeliveryProps> = ({
             <button
               type="button"
               className={styles.iconButton}
-              onClick={() => router.push("/seller/delivery/settings")}
+              onClick={() => router.push(sellerRoute("/seller/delivery/settings"))}
               aria-label="Delivery Settings"
               title="Delivery Settings"
             >
@@ -143,7 +144,7 @@ export const ResponsiveDelivery: React.FC<ResponsiveDeliveryProps> = ({
             {/* Total Outstanding Card */}
             <section
               className={styles.totalCard}
-              onClick={() => router.push("/seller/delivery/riders")}
+              onClick={() => router.push(sellerRoute("/seller/delivery/riders"))}
               role="button"
               tabIndex={0}
               style={{ cursor: "pointer", padding: "14px 16px" }}
@@ -178,7 +179,7 @@ export const ResponsiveDelivery: React.FC<ResponsiveDeliveryProps> = ({
                 <button
                   type="button"
                   className={styles.sectionActionBtn}
-                  onClick={() => router.push("/seller/delivery/add-agent")}
+                  onClick={() => router.push(sellerRoute("/seller/delivery/add-agent"))}
                   style={{ color: "#F97316", fontWeight: 700 }}
                 >
                   + Add Delivery Boy
@@ -186,7 +187,7 @@ export const ResponsiveDelivery: React.FC<ResponsiveDeliveryProps> = ({
                 <button
                   type="button"
                   className={styles.sectionActionBtn}
-                  onClick={() => router.push("/seller/delivery/riders")}
+                  onClick={() => router.push(sellerRoute("/seller/delivery/riders"))}
                 >
                   View All
                 </button>
@@ -304,7 +305,7 @@ export const ResponsiveDelivery: React.FC<ResponsiveDeliveryProps> = ({
                 <p className={styles.emptyText}>No active riders found.</p>
                 <button
                   type="button"
-                  onClick={() => router.push("/seller/delivery/add-agent")}
+                  onClick={() => router.push(sellerRoute("/seller/delivery/add-agent"))}
                   style={{
                     marginTop: "10px",
                     backgroundColor: "#F97316",

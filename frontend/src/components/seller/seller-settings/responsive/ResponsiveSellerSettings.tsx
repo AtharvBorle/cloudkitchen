@@ -30,6 +30,7 @@ import ResponsiveNavMenu from "../../nav/ResponsiveNavMenu";
 import SellerNotificationChannels from "../notification-channels/SellerNotificationChannels";
 import {
   PasswordManagementCard,
+  SellerLegalPoliciesCard,
   SellerDeleteAccountCard,
 } from "../security-settings/SellerSecuritySettings";
 import { PhoneInput } from "@/components/common/PhoneInput/PhoneInput";
@@ -218,6 +219,7 @@ import { useSellerProfile, toggleSellerOnlineStatus, updateCachedProfile, comput
 import { useSellerNotifications } from "@/hooks/useSellerNotifications";
 import { fetchApi } from "@/lib/fetch-api";
 import { compressImage } from "@/lib/image-compression";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export interface ResponsiveSellerSettingsProps {
   ownerName?: string;
@@ -1135,7 +1137,7 @@ export const ResponsiveSellerSettings: React.FC<ResponsiveSellerSettingsProps> =
             >
               <MenuIcon size={24} />
             </button>
-            <Link href="/seller/dashboard" className={styles.headerLogoLink} title="Neo Cloud Bites">
+            <Link href={sellerRoute("/seller/dashboard")} className={styles.headerLogoLink} title="Neo Cloud Bites">
               <div className={styles.headerLogoWrapper}>
                 <Image
                   src="/images/logo-nav.png"
@@ -1154,7 +1156,7 @@ export const ResponsiveSellerSettings: React.FC<ResponsiveSellerSettingsProps> =
           <button
             type="button"
             className={styles.iconButton}
-            onClick={() => router.push("/seller/notifications")}
+            onClick={() => router.push(sellerRoute("/seller/notifications"))}
             aria-label="Notifications"
             title="Notifications"
           >
@@ -2571,6 +2573,9 @@ export const ResponsiveSellerSettings: React.FC<ResponsiveSellerSettingsProps> =
                   </div>
                 </div>
               </div>
+
+              {/* Legal Agreements & Policies */}
+              <SellerLegalPoliciesCard />
 
               {/* 3. Danger Zone: Delete Kitchen Account */}
               <SellerDeleteAccountCard />

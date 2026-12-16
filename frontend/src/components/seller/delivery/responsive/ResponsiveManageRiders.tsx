@@ -26,6 +26,7 @@ import styles from "./ResponsiveManageRiders.module.css";
 import { fetchApi } from "@/lib/fetch-api";
 import { validateEmail } from "@/lib/email-validation";
 import PaginationControls from "@/components/seller/common/PaginationControls";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export interface ManagedRiderItem {
   id: string;
@@ -144,7 +145,7 @@ export const ResponsiveManageRiders: React.FC<ResponsiveManageRidersProps> = ({
     if (onBack) {
       onBack();
     } else {
-      router.push("/seller/delivery");
+      router.push(sellerRoute("/seller/delivery"));
     }
   };
 
@@ -152,7 +153,7 @@ export const ResponsiveManageRiders: React.FC<ResponsiveManageRidersProps> = ({
     if (onSelectRider) {
       onSelectRider(rider);
     } else {
-      router.push(`/seller/delivery/handover?riderId=${encodeURIComponent(rider.id)}`);
+      router.push(sellerRoute(`/seller/delivery/handover?riderId=${encodeURIComponent(rider.id)}`));
     }
   };
 
@@ -407,7 +408,7 @@ export const ResponsiveManageRiders: React.FC<ResponsiveManageRidersProps> = ({
           <button
             type="button"
             className={styles.iconButton}
-            onClick={() => router.push("/seller/notifications")}
+            onClick={() => router.push(sellerRoute("/seller/notifications"))}
             aria-label="Notifications"
             title="Notifications"
           >
@@ -626,7 +627,7 @@ export const ResponsiveManageRiders: React.FC<ResponsiveManageRidersProps> = ({
             <button
               type="button"
               className={styles.inviteButton}
-              onClick={() => router.push("/seller/delivery/add-agent")}
+              onClick={() => router.push(sellerRoute("/seller/delivery/add-agent"))}
             >
               + Add Delivery Agent
             </button>

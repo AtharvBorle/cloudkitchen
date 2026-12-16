@@ -5,6 +5,7 @@ import { useRouter, usePathname } from "next/navigation";
 import Image from "next/image";
 import { ShoppingBag, ArrowRight, Sparkles, ChefHat } from "lucide-react";
 import { useCart } from "@/context/CartContext";
+import { getPortalFromHost } from "@/lib/portal-urls";
 
 export default function FloatingCartBar() {
   const router = useRouter();
@@ -60,7 +61,10 @@ export default function FloatingCartBar() {
     pathname.startsWith("/delivery") ||
     pathname.startsWith("/dashboard");
 
-  if (!mounted || totalCount === 0 || isHiddenPage) {
+  const isNonCustomerPortal =
+    mounted && typeof window !== "undefined" && getPortalFromHost(window.location.host) !== "customer";
+
+  if (!mounted || totalCount === 0 || isHiddenPage || isNonCustomerPortal) {
     return null;
   }
 

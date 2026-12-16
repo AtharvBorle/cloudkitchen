@@ -287,14 +287,27 @@ export const authConfig: NextAuthConfig = {
             const allowedOrigins = [
                 "https://cloudkitchen-rose.vercel.app",
                 "https://dev.neocloudbites.com",
+                "https://seller.dev.neocloudbites.com",
+                "https://rider.dev.neocloudbites.com",
                 "https://neocloudbites.com",
+                "https://seller.neocloudbites.com",
+                "https://rider.neocloudbites.com",
                 "http://localhost:3000",
+                "http://seller.localhost:3000",
+                "http://rider.localhost:3000",
                 "http://localhost:3001",
                 "http://localhost:5000"
             ];
             try {
-                const targetOrigin = new URL(url).origin;
-                if (allowedOrigins.includes(targetOrigin) || targetOrigin === baseUrl || targetOrigin.endsWith(".neocloudbites.com")) {
+                const parsedUrl = new URL(url);
+                const targetOrigin = parsedUrl.origin;
+                const hostname = parsedUrl.hostname.toLowerCase();
+                if (
+                    allowedOrigins.includes(targetOrigin) ||
+                    targetOrigin === baseUrl ||
+                    hostname.endsWith(".neocloudbites.com") ||
+                    hostname.endsWith(".localhost")
+                ) {
                     return url;
                 }
             } catch (e) {

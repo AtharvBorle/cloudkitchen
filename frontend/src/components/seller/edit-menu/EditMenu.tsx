@@ -21,6 +21,7 @@ import { useSellerProfile } from '@/hooks/useSellerProfile';
 import { broadcastStockAlert } from '@/hooks/useSellerNotifications';
 import DishAddonsSelector, { SelectedAddonItem } from '../seller-menu/addons/DishAddonsSelector';
 import styles from './EditMenu.module.css';
+import { sellerRoute } from "@/lib/portal-urls";
 
 export interface VariantItem {
   id: string;
@@ -289,7 +290,7 @@ function EditMenuInner({
     setSchedules(DEFAULT_ITEM_SCHEDULE.map((s) => ({ ...s })));
     setShowSuccessModal(false);
     if (itemId) {
-      router.push('/seller/edit-menu');
+      router.push(sellerRoute('/seller/edit-menu'));
     }
   };
 

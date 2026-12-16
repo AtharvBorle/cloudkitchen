@@ -28,6 +28,7 @@ import { fetchApi } from "@/lib/fetch-api";
 import { validateUpiId } from "@/lib/upi-validation";
 import { compressImage } from "@/lib/image-compression";
 import styles from "./SellerReadinessChecklist.module.css";
+import { sellerRoute } from "@/lib/portal-urls";
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10MB
 
@@ -218,7 +219,7 @@ export default function SellerReadinessChecklist({
   // Open appropriate edit modal for an item
   const handleOpenEditModal = (item: ReadinessItem) => {
     if (item.id === "menu_items") {
-      router.push("/seller/edit-menu?from=readiness");
+      router.push(sellerRoute("/seller/edit-menu?from=readiness"));
       return;
     }
     setErrorMessage("");
@@ -1449,7 +1450,7 @@ export default function SellerReadinessChecklist({
                 if (onCompleted) {
                   onCompleted();
                 } else {
-                  router.push("/seller/dashboard");
+                  router.push(sellerRoute("/seller/dashboard"));
                 }
               }}
               className={styles.celebrateBtn}

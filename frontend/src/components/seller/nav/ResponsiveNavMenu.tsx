@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { performLogout } from "@/lib/logout";
 import { useRoomModule } from "@/context/RoomModuleContext";
+import { normalizePortalPathname, sellerRoute } from "@/lib/portal-urls";
 import styles from "./ResponsiveNavMenu.module.css";
 
 export interface NavItemConfig {
@@ -36,19 +37,19 @@ export interface NavItemConfig {
 }
 
 export const RESPONSIVE_SELLER_NAV_ITEMS: NavItemConfig[] = [
-  { id: "dashboard", label: "Dashboard", icon: LayoutGrid, href: "/seller/dashboard" },
-  { id: "orders", label: "Orders", icon: ShoppingBag, href: "/seller/orders" },
-  { id: "menu", label: "Menu Management", icon: BookOpen, href: "/seller/menu" },
-  { id: "rooms", label: "Rooms Config", icon: Bed, href: "/seller/rooms" },
-  { id: "bookings", label: "Bookings", icon: CalendarCheck, href: "/seller/booking" },
-  { id: "delivery", label: "Delivery & Riders", icon: Truck, href: "/seller/delivery" },
-  { id: "reviews", label: "Reviews & Feedback", icon: Star, href: "/seller/reviews" },
-  // { id: "subscription", label: "Meal Subscriptions", icon: CreditCard, href: "/seller/subscription" }, // Commented out meal subscriptions
-  { id: "support", label: "Support Tickets", icon: Headphones, href: "/seller/support" },
-  { id: "profile", label: "Seller Profile", icon: UserCircle, href: "/seller/profile" },
-  { id: "offers", label: "Offers & Coupons", icon: Percent, href: "/seller/offers" },
-  { id: "notifications", label: "Notifications", icon: Bell, href: "/seller/notifications" },
-  { id: "settings", label: "Settings", icon: Settings, href: "/seller/settings" },
+  { id: "dashboard", label: "Dashboard", icon: LayoutGrid, href: sellerRoute("/seller/dashboard") },
+  { id: "orders", label: "Orders", icon: ShoppingBag, href: sellerRoute("/seller/orders") },
+  { id: "menu", label: "Menu Management", icon: BookOpen, href: sellerRoute("/seller/menu") },
+  { id: "rooms", label: "Rooms Config", icon: Bed, href: sellerRoute("/seller/rooms") },
+  { id: "bookings", label: "Bookings", icon: CalendarCheck, href: sellerRoute("/seller/booking") },
+  { id: "delivery", label: "Delivery & Riders", icon: Truck, href: sellerRoute("/seller/delivery") },
+  { id: "reviews", label: "Reviews & Feedback", icon: Star, href: sellerRoute("/seller/reviews") },
+  // { id: "subscription", label: "Meal Subscriptions", icon: CreditCard, href: sellerRoute("/seller/subscription") }, // Commented out meal subscriptions
+  { id: "support", label: "Support Tickets", icon: Headphones, href: sellerRoute("/seller/support") },
+  { id: "profile", label: "Seller Profile", icon: UserCircle, href: sellerRoute("/seller/profile") },
+  { id: "offers", label: "Offers & Coupons", icon: Percent, href: sellerRoute("/seller/offers") },
+  { id: "notifications", label: "Notifications", icon: Bell, href: sellerRoute("/seller/notifications") },
+  { id: "settings", label: "Settings", icon: Settings, href: sellerRoute("/seller/settings") },
 ];
 
 
@@ -90,6 +91,13 @@ export const ResponsiveNavMenu: React.FC<ResponsiveNavMenuProps> = ({
           : (seller.ownerName && !isGenericFallbackName(seller.ownerName) ? seller.ownerName : ""));
   const router = useRouter();
   const pathname = usePathname();
+  const [host, setHost] = React.useState("");
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      setHost(window.location.host);
+    }
+  }, []);
+  const normPath = normalizePortalPathname(pathname, host);
   const [statusData, setStatusData] = React.useState<any>(null);
 
   useEffect(() => {
@@ -112,7 +120,7 @@ export const ResponsiveNavMenu: React.FC<ResponsiveNavMenuProps> = ({
     if (statusData && !statusData.isReadinessCompleted) {
       if (item.id !== "settings" && item.id !== "profile") {
         e.preventDefault();
-        router.push("/seller/readiness");
+        router.push(sellerRoute("/readiness", host));
         onClose();
         return;
       }
@@ -212,102 +220,102 @@ export const ResponsiveNavMenu: React.FC<ResponsiveNavMenuProps> = ({
     }
     if (item.id === "dashboard") {
       return (
-        pathname === "/seller/res/dashboard" ||
-        pathname?.startsWith("/seller/dashboard") ||
-        pathname === "/seller"
+        normPath === "/seller/res/dashboard" ||
+        normPath?.startsWith("/seller/dashboard") ||
+        normPath === "/seller"
       );
     }
     if (item.id === "orders") {
       return (
-        pathname === "/seller/res/orders" ||
-        pathname?.startsWith("/seller/res/orders") ||
-        pathname?.startsWith("/seller/orders") ||
-        pathname?.startsWith("/seller/order-default")
+        normPath === "/seller/res/orders" ||
+        normPath?.startsWith("/seller/res/orders") ||
+        normPath?.startsWith("/seller/orders") ||
+        normPath?.startsWith("/seller/order-default")
       );
     }
     if (item.id === "menu") {
       return (
-        pathname === "/seller/res/menu" ||
-        pathname?.startsWith("/seller/res/menu") ||
-        pathname?.startsWith("/seller/menu") ||
-        pathname?.startsWith("/seller/edit-menu")
+        normPath === "/seller/res/menu" ||
+        normPath?.startsWith("/seller/res/menu") ||
+        normPath?.startsWith("/seller/menu") ||
+        normPath?.startsWith("/seller/edit-menu")
       );
     }
     if (item.id === "rooms") {
       return (
-        pathname === "/seller/res/rooms" ||
-        pathname?.startsWith("/seller/res/rooms") ||
-        pathname?.startsWith("/seller/rooms")
+        normPath === "/seller/res/rooms" ||
+        normPath?.startsWith("/seller/res/rooms") ||
+        normPath?.startsWith("/seller/rooms")
       );
     }
     if (item.id === "bookings") {
       return (
-        pathname === "/seller/res/booking" ||
-        pathname?.startsWith("/seller/res/booking") ||
-        pathname?.startsWith("/seller/booking")
+        normPath === "/seller/res/booking" ||
+        normPath?.startsWith("/seller/res/booking") ||
+        normPath?.startsWith("/seller/booking")
       );
     }
     if (item.id === "delivery") {
       return (
-        pathname === "/seller/res/delivery" ||
-        pathname?.startsWith("/seller/res/delivery") ||
-        pathname?.startsWith("/seller/delivery") ||
-        pathname?.startsWith("/seller/riderMng")
+        normPath === "/seller/res/delivery" ||
+        normPath?.startsWith("/seller/res/delivery") ||
+        normPath?.startsWith("/seller/delivery") ||
+        normPath?.startsWith("/seller/riderMng")
       );
     }
     if (item.id === "subscription") {
       return (
-        pathname === "/seller/res/subscription" ||
-        pathname?.startsWith("/seller/res/subscription") ||
-        pathname?.startsWith("/seller/payment") ||
-        pathname?.startsWith("/seller/res/payment") ||
-        pathname?.startsWith("/seller/subscription")
+        normPath === "/seller/res/subscription" ||
+        normPath?.startsWith("/seller/res/subscription") ||
+        normPath?.startsWith("/seller/payment") ||
+        normPath?.startsWith("/seller/res/payment") ||
+        normPath?.startsWith("/seller/subscription")
       );
     }
     if (item.id === "profile") {
       return (
-        pathname === "/seller/res/profile" ||
-        pathname?.startsWith("/seller/res/profile") ||
-        pathname?.startsWith("/seller/profile")
+        normPath === "/seller/res/profile" ||
+        normPath?.startsWith("/seller/res/profile") ||
+        normPath?.startsWith("/seller/profile")
       );
     }
     if (item.id === "support") {
       return (
-        pathname === "/seller/res/support" ||
-        pathname?.startsWith("/seller/res/support") ||
-        pathname?.startsWith("/seller/support")
+        normPath === "/seller/res/support" ||
+        normPath?.startsWith("/seller/res/support") ||
+        normPath?.startsWith("/seller/support")
       );
     }
     if (item.id === "offers") {
       return (
-        pathname === "/seller/res/offers" ||
-        pathname?.startsWith("/seller/res/offers") ||
-        pathname?.startsWith("/seller/offers")
+        normPath === "/seller/res/offers" ||
+        normPath?.startsWith("/seller/res/offers") ||
+        normPath?.startsWith("/seller/offers")
       );
     }
     if (item.id === "reviews") {
       return (
-        pathname === "/seller/res/reviews" ||
-        pathname?.startsWith("/seller/res/reviews") ||
-        pathname?.startsWith("/seller/reviews")
+        normPath === "/seller/res/reviews" ||
+        normPath?.startsWith("/seller/res/reviews") ||
+        normPath?.startsWith("/seller/reviews")
       );
     }
     if (item.id === "notifications") {
       return (
-        pathname === "/seller/res/notifications" ||
-        pathname?.startsWith("/seller/res/notifications") ||
-        pathname?.startsWith("/seller/notifications")
+        normPath === "/seller/res/notifications" ||
+        normPath?.startsWith("/seller/res/notifications") ||
+        normPath?.startsWith("/seller/notifications")
       );
     }
     if (item.id === "settings") {
       return (
-        pathname === "/seller/res/settings" ||
-        pathname?.startsWith("/seller/res/settings") ||
-        pathname?.startsWith("/seller/settings")
+        normPath === "/seller/res/settings" ||
+        normPath?.startsWith("/seller/res/settings") ||
+        normPath?.startsWith("/seller/settings")
       );
     }
 
-    return Boolean(pathname?.startsWith(item.href));
+    return Boolean(normPath?.startsWith(item.href));
   };
 
   const getInitials = (name: string) => {
@@ -379,18 +387,18 @@ export const ResponsiveNavMenu: React.FC<ResponsiveNavMenuProps> = ({
           <span className={styles.sectionLabel}>Operations Menu</span>
           {statusData && !statusData.isReadinessCompleted && (
             <Link
-              href="/seller/readiness"
+              href={sellerRoute("/readiness", host)}
               onClick={onClose}
               className={styles.navItem}
               style={{
-                backgroundColor: pathname === "/seller/readiness" ? "#EA580C" : "#FFF7ED",
-                color: pathname === "/seller/readiness" ? "#FFFFFF" : "#EA580C",
+                backgroundColor: normPath === "/seller/readiness" ? "#EA580C" : "#FFF7ED",
+                color: normPath === "/seller/readiness" ? "#FFFFFF" : "#EA580C",
                 border: "1px solid #FED7AA",
                 fontWeight: 700,
                 marginBottom: "6px",
               }}
             >
-              <Sparkles size={18} color={pathname === "/seller/readiness" ? "#FFFFFF" : "#EA580C"} />
+              <Sparkles size={18} color={normPath === "/seller/readiness" ? "#FFFFFF" : "#EA580C"} />
               <span style={{ flex: 1 }}>Complete Readiness</span>
               <ChevronRight size={16} className={styles.navArrow} />
             </Link>
@@ -418,7 +426,7 @@ export const ResponsiveNavMenu: React.FC<ResponsiveNavMenuProps> = ({
             return (
               <Link
                 key={item.id}
-                href={item.href}
+                href={sellerRoute(item.href, host)}
                 className={`${styles.navItem} ${active ? styles.active : ""}`}
                 onClick={(e) => handleNavItemClick(e, item)}
                 style={isLocked ? { color: "#94A3B8" } : undefined}

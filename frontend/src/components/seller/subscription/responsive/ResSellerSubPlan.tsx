@@ -18,6 +18,7 @@ import {
 import { saveMealPlan, fetchMealSlots } from "@/lib/meal-subscriptions";
 import { PREDEFINED_MEAL_SLOTS, MealSlotDefinition } from "@/lib/meal-slots";
 import styles from "./ResSellerSubPlan.module.css";
+import { sellerRoute } from "@/lib/portal-urls";
 
 const DRAFT_STORAGE_KEY = "seller_meal_plan_draft_create";
 
@@ -165,7 +166,7 @@ export const ResSellerSubPlan: React.FC<ResSellerSubPlanProps> = ({
     } else if (typeof window !== "undefined" && window.history.length > 1) {
       router.back();
     } else {
-      router.push("/seller/subscription");
+      router.push(sellerRoute("/seller/subscription"));
     }
   };
 
@@ -189,7 +190,7 @@ export const ResSellerSubPlan: React.FC<ResSellerSubPlanProps> = ({
     if (onDiscard) {
       onDiscard();
     } else {
-      router.push("/seller/subscription");
+      router.push(sellerRoute("/seller/subscription"));
     }
   };
 
@@ -227,7 +228,7 @@ export const ResSellerSubPlan: React.FC<ResSellerSubPlanProps> = ({
           })
         );
       }
-      router.push("/seller/subscription/timings?returnTo=/seller/subscription/newPlan");
+      router.push(sellerRoute("/seller/subscription/timings?returnTo=/seller/subscription/newPlan"));
       return;
     }
 
@@ -263,7 +264,7 @@ export const ResSellerSubPlan: React.FC<ResSellerSubPlanProps> = ({
       } else {
         setToastMessage("Plan Created & Deployed Successfully!");
         setTimeout(() => {
-          router.push("/seller/subscription");
+          router.push(sellerRoute("/seller/subscription"));
         }, 900);
       }
     } catch (err: any) {
@@ -305,7 +306,7 @@ export const ResSellerSubPlan: React.FC<ResSellerSubPlanProps> = ({
             <button
               type="button"
               className={styles.moreButton}
-              onClick={() => router.push("/seller/notifications")}
+              onClick={() => router.push(sellerRoute("/seller/notifications"))}
               aria-label="Notifications"
               title="Notifications"
             >
@@ -583,7 +584,7 @@ export const ResSellerSubPlan: React.FC<ResSellerSubPlanProps> = ({
                         </span>
                       )}
                       <Link
-                        href="/seller/subscription/timings?returnTo=/seller/subscription/newPlan"
+                        href={sellerRoute("/seller/subscription/timings?returnTo=/seller/subscription/newPlan")}
                         onClick={(e) => {
                           e.stopPropagation();
                           if (typeof window !== "undefined") {

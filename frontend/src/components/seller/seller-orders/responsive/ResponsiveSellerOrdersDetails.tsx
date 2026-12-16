@@ -24,6 +24,7 @@ import { OrderTaxBreakdown } from "@/components/common/OrderTaxBreakdown";
 import { getRemainingSeconds } from "../SellerOrders";
 import { fetchApi } from "@/lib/fetch-api";
 import styles from "./ResponsiveSellerOrdersDetails.module.css";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export interface ResponsiveOrderItemLine {
   id: string;
@@ -167,7 +168,7 @@ export const ResponsiveSellerOrdersDetails: React.FC<
     // Guard: Prevent advancing to "On the way" without assigned delivery partner
     if (targetStep === "On the way" && !riderName) {
       showToast("Please assign a delivery partner before marking order out for delivery.");
-      router.push(`/seller/orders/assign-rider?orderId=${encodeURIComponent(cleanOrderId || orderId)}`);
+      router.push(sellerRoute(`/seller/orders/assign-rider?orderId=${encodeURIComponent(cleanOrderId || orderId)}`));
       return;
     }
 
@@ -240,11 +241,11 @@ export const ResponsiveSellerOrdersDetails: React.FC<
       const urlParams = new URLSearchParams(window.location.search);
       const fromParam = urlParams.get("from");
       if (fromParam === "dashboard") {
-        router.push("/seller/res/dashboard");
+        router.push(sellerRoute("/seller/res/dashboard"));
         return;
       }
       if (fromParam === "orders") {
-        router.push("/seller/res/orders");
+        router.push(sellerRoute("/seller/res/orders"));
         return;
       }
       if (document.referrer) {
@@ -252,14 +253,14 @@ export const ResponsiveSellerOrdersDetails: React.FC<
           document.referrer.includes("/seller/res/dashboard") ||
           document.referrer.includes("/seller/dashboard")
         ) {
-          router.push("/seller/res/dashboard");
+          router.push(sellerRoute("/seller/res/dashboard"));
           return;
         }
         if (
           document.referrer.includes("/seller/orders") ||
           document.referrer.includes("/seller/res/orders")
         ) {
-          router.push("/seller/res/orders");
+          router.push(sellerRoute("/seller/res/orders"));
           return;
         }
       }
@@ -268,14 +269,14 @@ export const ResponsiveSellerOrdersDetails: React.FC<
         router.back();
         setTimeout(() => {
           if (window.location.pathname === prevPath) {
-            router.push("/seller/res/dashboard");
+            router.push(sellerRoute("/seller/res/dashboard"));
           }
         }, 200);
         return;
       }
-      router.push("/seller/res/dashboard");
+      router.push(sellerRoute("/seller/res/dashboard"));
     } else {
-      router.push("/seller/res/dashboard");
+      router.push(sellerRoute("/seller/res/dashboard"));
     }
   };
 
@@ -310,7 +311,7 @@ export const ResponsiveSellerOrdersDetails: React.FC<
           <button
             type="button"
             className={styles.iconButton}
-            onClick={() => router.push("/seller/notifications")}
+            onClick={() => router.push(sellerRoute("/seller/notifications"))}
             aria-label="Notifications"
             title="Notifications"
           >
@@ -704,7 +705,7 @@ export const ResponsiveSellerOrdersDetails: React.FC<
                       type="button"
                       className={styles.advanceStepBtn}
                       onClick={() =>
-                        router.push(`/seller/orders/assign-rider?orderId=${encodeURIComponent(cleanOrderId || orderId)}`)
+                        router.push(sellerRoute(`/seller/orders/assign-rider?orderId=${encodeURIComponent(cleanOrderId || orderId)}`))
                       }
                       title="Assign Delivery Rider"
                     >
@@ -727,7 +728,7 @@ export const ResponsiveSellerOrdersDetails: React.FC<
                         type="button"
                         className={styles.secondaryActionBtn}
                         onClick={() =>
-                          router.push(`/seller/orders/assign-rider?orderId=${encodeURIComponent(cleanOrderId || orderId)}`)
+                          router.push(sellerRoute(`/seller/orders/assign-rider?orderId=${encodeURIComponent(cleanOrderId || orderId)}`))
                         }
                       >
                         <UserCheck size={16} />
@@ -826,7 +827,7 @@ export const ResponsiveSellerOrdersDetails: React.FC<
                   type="button"
                   className={styles.riderCardAssignBtn}
                   onClick={() =>
-                    router.push(`/seller/orders/assign-rider?orderId=${encodeURIComponent(cleanOrderId || orderId)}`)
+                    router.push(sellerRoute(`/seller/orders/assign-rider?orderId=${encodeURIComponent(cleanOrderId || orderId)}`))
                   }
                   title="Assign a delivery partner"
                 >
@@ -933,7 +934,7 @@ export const ResponsiveSellerOrdersDetails: React.FC<
                 disabled={currentStatus === "Delivered"}
                 onClick={() => {
                   if (currentStatus !== "Delivered") {
-                    router.push(`/seller/orders/assign-rider?orderId=${encodeURIComponent(cleanOrderId || orderId)}`);
+                    router.push(sellerRoute(`/seller/orders/assign-rider?orderId=${encodeURIComponent(cleanOrderId || orderId)}`));
                   }
                 }}
                 title={

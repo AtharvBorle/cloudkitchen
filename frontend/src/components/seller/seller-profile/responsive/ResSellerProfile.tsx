@@ -38,6 +38,7 @@ import { useRoomModule } from "@/context/RoomModuleContext";
 
 import { useSellerProfile, isGenericFallbackName, updateCachedProfile, computeInitials } from "@/hooks/useSellerProfile";
 import { useSellerNotifications } from "@/hooks/useSellerNotifications";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export interface PlanServiceItem {
   id: string;
@@ -334,7 +335,7 @@ export const ResSellerProfile: React.FC<ResSellerProfileProps> = ({
     } else if (typeof window !== "undefined" && window.history.length > 1) {
       router.back();
     } else {
-      router.push("/seller/dashboard");
+      router.push(sellerRoute("/seller/dashboard"));
     }
   };
 
@@ -585,7 +586,7 @@ export const ResSellerProfile: React.FC<ResSellerProfileProps> = ({
             >
               <MenuIcon size={24} />
             </button>
-            <Link href="/seller/dashboard" className={styles.headerLogoLink} title="Neo Cloud Bites">
+            <Link href={sellerRoute("/seller/dashboard")} className={styles.headerLogoLink} title="Neo Cloud Bites">
               <div className={styles.headerLogoWrapper}>
                 <Image
                   src="/images/logo-nav.png"
@@ -610,7 +611,7 @@ export const ResSellerProfile: React.FC<ResSellerProfileProps> = ({
             <button
               type="button"
               className={styles.iconButton}
-              onClick={() => router.push("/seller/notifications")}
+              onClick={() => router.push(sellerRoute("/seller/notifications"))}
               aria-label="Notifications"
               title="Notifications"
             >
@@ -1213,7 +1214,7 @@ export const ResSellerProfile: React.FC<ResSellerProfileProps> = ({
                     className={`${styles.categoryBtn} ${styles.foodBtn}`}
                     onClick={() => {
                       if (isFoodVerified) {
-                        router.push("/seller/payment?category=FOOD");
+                        router.push(sellerRoute("/seller/payment?category=FOOD"));
                       } else {
                         window.dispatchEvent(new CustomEvent("open-category-upgrade", { detail: { category: "FOOD" } }));
                       }
@@ -1287,7 +1288,7 @@ export const ResSellerProfile: React.FC<ResSellerProfileProps> = ({
                       className={`${styles.categoryBtn} ${styles.propertyBtn}`}
                       onClick={() => {
                         if (isPropertyVerified) {
-                          router.push("/seller/payment?category=PROPERTY");
+                          router.push(sellerRoute("/seller/payment?category=PROPERTY"));
                         } else {
                           window.dispatchEvent(new CustomEvent("open-category-upgrade", { detail: { category: "PROPERTY" } }));
                         }

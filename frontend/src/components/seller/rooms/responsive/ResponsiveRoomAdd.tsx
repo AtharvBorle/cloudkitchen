@@ -17,6 +17,7 @@ import {
 import { getPincodeCoordinates } from "@/lib/geo-distance";
 import { reverseGeocodeWithGoogle, geocodeWithGoogle } from "@/lib/google-maps";
 import styles from "./ResponsiveRoomAdd.module.css";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export interface ResponsiveAmenity {
   id: string;
@@ -189,7 +190,7 @@ export const ResponsiveRoomAdd: React.FC<ResponsiveRoomAddProps> = ({
     } else if (typeof window !== "undefined" && window.history.length > 1) {
       router.back();
     } else {
-      router.push("/seller/rooms");
+      router.push(sellerRoute("/seller/rooms"));
     }
   };
 
@@ -350,7 +351,7 @@ export const ResponsiveRoomAdd: React.FC<ResponsiveRoomAddProps> = ({
     if (onSave) {
       onSave(data);
     } else {
-      router.push("/seller/rooms");
+      router.push(sellerRoute("/seller/rooms"));
     }
   };
 
@@ -374,7 +375,7 @@ export const ResponsiveRoomAdd: React.FC<ResponsiveRoomAddProps> = ({
           <button
             type="button"
             className={styles.iconButton}
-            onClick={() => router.push("/seller/notifications")}
+            onClick={() => router.push(sellerRoute("/seller/notifications"))}
             aria-label="Notifications"
             title="Notifications"
           >

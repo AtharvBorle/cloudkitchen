@@ -12,6 +12,7 @@ import { useSellerProfile } from '@/hooks/useSellerProfile';
 import { useRoomModule } from '@/context/RoomModuleContext';
 import PaginationControls from '../common/PaginationControls';
 import styles from './SellerRooms.module.css';
+import { sellerRoute } from "@/lib/portal-urls";
 
 export interface RoomItem {
   id: string;
@@ -52,7 +53,7 @@ export const SellerRooms: React.FC<SellerRoomsProps> = ({
 
   useEffect(() => {
     if (!isRoomEnabled) {
-      router.replace("/seller/dashboard");
+      router.replace(sellerRoute("/seller/dashboard"));
     }
   }, [isRoomEnabled, router]);
 
@@ -276,7 +277,7 @@ export const SellerRooms: React.FC<SellerRoomsProps> = ({
     if (onAddRoom) {
       onAddRoom();
     } else {
-      router.push('/seller/rooms/config');
+      router.push(sellerRoute('/seller/rooms/config'));
     }
   };
 
@@ -353,7 +354,7 @@ export const SellerRooms: React.FC<SellerRoomsProps> = ({
               <div style={{ display: "flex", gap: "12px", justifyContent: "center", flexWrap: "wrap" }}>
                 {propertyVerification === "APPROVED" ? (
                   <Link
-                    href="/seller/payment?category=PROPERTY"
+                    href={sellerRoute("/seller/payment?category=PROPERTY")}
                     style={{
                       padding: "12px 24px",
                       backgroundColor: "#F97316",
@@ -396,7 +397,7 @@ export const SellerRooms: React.FC<SellerRoomsProps> = ({
                   </button>
                 )}
                 <Link
-                  href="/seller/dashboard"
+                  href={sellerRoute("/seller/dashboard")}
                   style={{
                     padding: "12px 20px",
                     backgroundColor: "#F1F5F9",
@@ -530,7 +531,7 @@ export const SellerRooms: React.FC<SellerRoomsProps> = ({
                       className={styles.imageEditBadge}
                       onClick={(e) => {
                         e.stopPropagation();
-                        router.push(`/seller/rooms/config?id=${room.id}`);
+                        router.push(sellerRoute(`/seller/rooms/config?id=${room.id}`));
                       }}
                       title={`Edit ${room.title}`}
                       aria-label={`Edit ${room.title}`}

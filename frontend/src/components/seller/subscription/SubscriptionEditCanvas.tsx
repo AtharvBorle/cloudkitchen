@@ -13,6 +13,7 @@ import {
   MealSubscriptionPlan,
 } from "@/lib/meal-subscriptions";
 import { PREDEFINED_MEAL_SLOTS, MealSlotDefinition, normalizeMealSlotIds } from "@/lib/meal-slots";
+import { sellerRoute } from "@/lib/portal-urls";
 
 
 export interface PlanFeatureItem {
@@ -423,7 +424,7 @@ export default function SubscriptionEditCanvas({
     setSaveStatus("Plan modifications saved successfully!");
     setTimeout(() => {
       setSaveStatus(null);
-      router.push("/seller/subscription");
+      router.push(sellerRoute("/seller/subscription"));
     }, 900);
   };
 
@@ -434,7 +435,7 @@ export default function SubscriptionEditCanvas({
     if (onDiscard) {
       onDiscard();
     } else {
-      router.push("/seller/subscription");
+      router.push(sellerRoute("/seller/subscription"));
     }
   };
 
@@ -455,7 +456,7 @@ export default function SubscriptionEditCanvas({
       setSaveStatus("Plan deleted successfully");
       setTimeout(() => {
         setSaveStatus(null);
-        router.push("/seller/subscription");
+        router.push(sellerRoute("/seller/subscription"));
       }, 900);
     }
   };
@@ -525,7 +526,7 @@ export default function SubscriptionEditCanvas({
           }}
         >
           <Link
-            href="/seller/subscription"
+            href={sellerRoute("/seller/subscription")}
             style={{
               color: "#334155",
               textDecoration: "none",

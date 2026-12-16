@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Check, CheckCircle2, AlertTriangle, Bell, Download } from "lucide-react";
 import styles from "./ResponsiveCashHandover.module.css";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export interface CashOrderLine {
   id: string;
@@ -83,7 +84,7 @@ export const ResponsiveCashHandover: React.FC<ResponsiveCashHandoverProps> = ({
     if (onBack) {
       onBack();
     } else {
-      router.push("/seller/delivery/riders");
+      router.push(sellerRoute("/seller/delivery/riders"));
     }
   };
 
@@ -94,7 +95,7 @@ export const ResponsiveCashHandover: React.FC<ResponsiveCashHandoverProps> = ({
     } else {
       showToast(`Receipt of ${totalCash} confirmed successfully!`);
       setTimeout(() => {
-        router.push("/seller/delivery/riders");
+        router.push(sellerRoute("/seller/delivery/riders"));
       }, 1000);
     }
   };
@@ -220,7 +221,7 @@ export const ResponsiveCashHandover: React.FC<ResponsiveCashHandoverProps> = ({
           <button
             type="button"
             className={styles.iconButton}
-            onClick={() => router.push("/seller/notifications")}
+            onClick={() => router.push(sellerRoute("/seller/notifications"))}
             aria-label="Notifications"
             title="Notifications"
           >

@@ -8,6 +8,7 @@ import { SellerStepper } from "../seller-stepper";
 import styles from "./SellerLayout.module.css";
 
 import { useSellerProfile, computeInitials, isGenericFallbackName } from "@/hooks/useSellerProfile";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export interface SellerLayoutProps {
   children: React.ReactNode;
@@ -56,7 +57,7 @@ export const SellerLayout: React.FC<SellerLayoutProps> = ({
       seller.profile?.verificationStatus === "REJECTED" &&
       activeSidebarItem === "registration"
     ) {
-      router.replace("/seller/verification-status");
+      router.replace(sellerRoute("/verification-status"));
     }
   }, [seller.authStatus, seller.profile?.verificationStatus, activeSidebarItem, router]);
 
@@ -78,7 +79,7 @@ export const SellerLayout: React.FC<SellerLayoutProps> = ({
     } else if (currentStep && currentStep > 1) {
       router.back();
     } else {
-      router.push("/seller/registration");
+      router.push(sellerRoute("/registration"));
     }
   };
 

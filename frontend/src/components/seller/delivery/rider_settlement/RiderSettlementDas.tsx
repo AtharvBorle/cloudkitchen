@@ -13,6 +13,7 @@ import RiderSettlements, {
 } from "./RiderSettlements";
 import { useSellerProfile } from "@/hooks/useSellerProfile";
 import { fetchApi } from "@/lib/fetch-api";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export interface RiderSettlementDasProps {
   topbarTitle?: string;
@@ -113,7 +114,7 @@ function RiderSettlementContent({
     const found = deliveryRiders.find((r) => r.id === newRiderId);
     if (found) {
       setSelectedRider(found);
-      router.push(`/seller/delivery/settlements?riderId=${encodeURIComponent(newRiderId)}`);
+      router.push(sellerRoute(`/seller/delivery/settlements?riderId=${encodeURIComponent(newRiderId)}`));
     }
   };
 

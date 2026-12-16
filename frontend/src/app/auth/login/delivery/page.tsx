@@ -7,6 +7,7 @@ import Link from "next/link";
 import { PasswordInput } from "@/components/common/PasswordInput/PasswordInput";
 import { discardExistingSession } from "@/lib/logout";
 import { validateEmail } from "@/lib/email-validation";
+import { riderRoute } from "@/lib/portal-urls";
 
 export default function DeliveryLoginPage() {
     const router = useRouter();
@@ -14,6 +15,13 @@ export default function DeliveryLoginPage() {
     const [password, setPassword] = useState("");
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
+    const [host, setHost] = useState("");
+
+    useEffect(() => {
+        if (typeof window !== "undefined") {
+            setHost(window.location.host);
+        }
+    }, []);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -55,13 +63,13 @@ export default function DeliveryLoginPage() {
                 if (callbackUrl && callbackUrl.startsWith("/")) {
                     window.location.href = callbackUrl;
                 } else {
-                    let redirectPath = "/dashboard/delivery";
+                    let redirectPath = riderRoute("/dashboard", host);
                     if (role === "SUPERADMIN") {
                         redirectPath = "/dashboard/superadmin";
                     } else if (role === "AGENT") {
                         redirectPath = "/dashboard/admin";
                     } else if (role === "SELLER") {
-                        redirectPath = "/seller/dashboard";
+                        redirectPath = "/dashboard";
                     } else if (role === "USER") {
                         redirectPath = "/dashboard/user";
                     }
@@ -116,7 +124,22 @@ export default function DeliveryLoginPage() {
                 </form>
 
                 <div className="auth-footer-text">
-                    <Link href="/auth/forgot-password" style={{ color: 'var(--text-muted)' }}>Forgot Password?</Link>
+                    <Link href={riderRoute("/forgot-password", host)} style={{ color: 'var(--text-muted)' }}>Forgot Password?</Link>
+                </div>
+
+                <div style={{ marginTop: "16px", paddingTop: "14px", borderTop: "1px solid #F1F5F9", fontSize: "0.78rem", color: "#64748B", textAlign: "center", lineHeight: 1.5 }}>
+                    By signing in, you agree to the{" "}
+                    <Link href={riderRoute("/termsandcondition", host)} style={{ color: "#EA580C", fontWeight: 600, textDecoration: "underline" }}>
+                        Rider Terms &amp; Conditions
+                    </Link>
+                    ,{" "}
+                    <Link href={riderRoute("/privacypolicy", host)} style={{ color: "#EA580C", fontWeight: 600, textDecoration: "underline" }}>
+                        Privacy Policy
+                    </Link>
+                    , and{" "}
+                    <Link href={riderRoute("/legal", host)} style={{ color: "#EA580C", fontWeight: 600, textDecoration: "underline" }}>
+                        Rider Legal Policies
+                    </Link>.
                 </div>
             </div>
         </div>

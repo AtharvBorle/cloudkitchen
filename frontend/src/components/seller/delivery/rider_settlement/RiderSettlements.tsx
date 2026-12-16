@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { fetchApi } from "@/lib/fetch-api";
 import PaginationControls from "@/components/seller/common/PaginationControls";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export interface RiderProfileInfo {
   id?: string;
@@ -538,7 +539,7 @@ export default function RiderSettlements({
             type="button"
             onClick={
               onAddDeliveryAgent ||
-              (() => router.push("/seller/delivery/add-agent"))
+              (() => router.push(sellerRoute("/seller/delivery/add-agent")))
             }
             style={{
               backgroundColor: "#F97316",

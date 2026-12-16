@@ -9,6 +9,7 @@ import {
   formatNotificationTime,
 } from "@/components/seller/seller-notifications/notificationData";
 import { fetchApi } from "@/lib/fetch-api";
+import { sellerRoute } from "@/lib/portal-urls";
 
 const STORAGE_KEY = "seller_notifications_store_v4";
 const DELETED_IDS_STORAGE_KEY = "seller_notifications_deleted_ids_v4";
@@ -512,7 +513,7 @@ export function broadcastStockAlert(payload: {
     isRead: false,
     severity,
     actionLabel: "Manage Stock",
-    actionHref: "/seller/menu",
+    actionHref: sellerRoute("/seller/menu"),
   };
 
   addSellerNotification(notifItem);
@@ -594,7 +595,7 @@ export function broadcastShopTimingAlert(payload: {
     isRead: false,
     severity: payload.isOpen ? "success" : "warning",
     actionLabel: "Shop Schedule",
-    actionHref: "/seller/settings",
+    actionHref: sellerRoute("/seller/settings"),
   };
 
   addSellerNotification(notifItem);
@@ -647,7 +648,7 @@ export function broadcastBookingAlert(payload: {
     isRead: false,
     severity,
     actionLabel: "View Bookings",
-    actionHref: "/seller/booking",
+    actionHref: sellerRoute("/seller/booking"),
   };
 
   addSellerNotification(notifItem);
@@ -682,7 +683,7 @@ export function broadcastReviewAlert(payload: {
     isRead: false,
     severity: payload.rating >= 4 ? "success" : payload.rating === 3 ? "info" : "warning",
     actionLabel: "View Reviews",
-    actionHref: "/seller/reviews",
+    actionHref: sellerRoute("/seller/reviews"),
   };
 
   addSellerNotification(notifItem);
@@ -817,7 +818,7 @@ function setupGlobalNotificationListeners() {
         timestamp: o.createdAt || new Date().toISOString(),
         severity: "success",
         actionLabel: "View Order",
-        actionHref: `/seller/orders/details?orderId=${encodeURIComponent(orderId)}`,
+        actionHref: sellerRoute(`/seller/orders/details?orderId=${encodeURIComponent(orderId)}`),
       });
     }
   });

@@ -8,6 +8,7 @@ import {
   AccountInformationData,
 } from "@/components/seller";
 import { getSellerDraft, saveSellerDraft } from "@/lib/seller-registration-store";
+import { sellerRoute } from "@/lib/portal-urls";
 
 function AccountInfoContent() {
   const router = useRouter();
@@ -40,9 +41,9 @@ function AccountInfoContent() {
   const handleContinue = (data: AccountInformationData) => {
     saveSellerDraft(data);
     if (isFromReview) {
-      router.push("/seller/confirm-registration");
+      router.push(sellerRoute("/seller/confirm-registration"));
     } else {
-      router.push("/seller/business-information");
+      router.push(sellerRoute("/seller/business-information"));
     }
   };
 

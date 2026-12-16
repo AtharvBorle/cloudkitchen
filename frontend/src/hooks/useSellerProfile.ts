@@ -3,6 +3,11 @@
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { fetchApi } from "@/lib/fetch-api";
+import {
+  normalizePortalPathname,
+  sellerRoute,
+  SELLER_LEGAL_SLUGS,
+} from "@/lib/portal-urls";
 
 export interface SellerProfileData {
   id?: string;
@@ -137,26 +142,33 @@ export async function toggleSellerOnlineStatus(newStatus?: boolean): Promise<boo
 
 export function isPublicSellerRoute(pathname?: string): boolean {
   if (!pathname) return false;
+  const host = typeof window !== "undefined" ? window.location.host : "";
+  const norm = normalizePortalPathname(pathname, host);
+  const cleanSlug = pathname.replace(/^\/+|\/+$/g, "").toLowerCase();
   return (
-    pathname === "/seller/login" ||
-    pathname === "/seller/res/login" ||
-    pathname === "/auth/login/seller" ||
-    pathname === "/seller-onboarding" ||
-    pathname.startsWith("/seller-onboarding") ||
-    pathname.startsWith("/seller/registration") ||
-    pathname.startsWith("/seller/registration-submitted") ||
-    pathname.startsWith("/seller/account-information") ||
-    pathname.startsWith("/seller/business-information") ||
-    pathname.startsWith("/seller/confirm-information") ||
-    pathname.startsWith("/seller/confirm-registration") ||
-    pathname.startsWith("/seller/legal-documents") ||
-    pathname.startsWith("/seller/legal-information") ||
-    pathname.startsWith("/seller/media-gallery") ||
-    pathname.startsWith("/seller/media-information") ||
-    pathname.startsWith("/seller/faq") ||
-    pathname.startsWith("/seller/res/faq") ||
-    pathname.startsWith("/seller/tc") ||
-    pathname.startsWith("/seller/res/tc")
+    SELLER_LEGAL_SLUGS.has(cleanSlug) ||
+    norm === "/seller/login" ||
+    norm === "/seller/res/login" ||
+    norm === "/auth/login/seller" ||
+    norm === "/seller-onboarding" ||
+    norm.startsWith("/seller-onboarding") ||
+    norm.startsWith("/seller/registration") ||
+    norm.startsWith("/seller/registration-submitted") ||
+    norm.startsWith("/seller/account-information") ||
+    norm.startsWith("/seller/business-information") ||
+    norm.startsWith("/seller/confirm-information") ||
+    norm.startsWith("/seller/confirm-registration") ||
+    norm.startsWith("/seller/legal-documents") ||
+    norm.startsWith("/seller/legal-information") ||
+    norm.startsWith("/seller/media-gallery") ||
+    norm.startsWith("/seller/media-information") ||
+    norm.startsWith("/seller/verification") ||
+    norm.startsWith("/seller/reapply") ||
+    norm.startsWith("/seller/faq") ||
+    norm.startsWith("/seller/res/faq") ||
+    norm.startsWith("/seller/tc") ||
+    norm.startsWith("/seller/res/tc") ||
+    norm.startsWith("/seller/legal")
   );
 }
 
@@ -204,16 +216,18 @@ export function useSellerProfile() {
     if (typeof window === "undefined") return;
 
     const pathname = window.location.pathname;
+    const host = window.location.host;
+    const normPath = normalizePortalPathname(pathname, host);
     const isPublicSellerPath = isPublicSellerRoute(pathname);
     const hasToken =
       Boolean(new URLSearchParams(window.location.search).get("token")) ||
       Boolean(localStorage.getItem("token"));
 
     const isSellerRoute =
-      pathname === "/seller" ||
-      pathname.startsWith("/seller/") ||
-      pathname === "/dashboard/seller" ||
-      pathname.startsWith("/dashboard/seller/");
+      normPath === "/seller" ||
+      normPath.startsWith("/seller/") ||
+      normPath === "/dashboard/seller" ||
+      normPath.startsWith("/dashboard/seller/");
 
     if (
       isSellerRoute &&
@@ -222,7 +236,7 @@ export function useSellerProfile() {
       (status === "unauthenticated" || (status === "authenticated" && sessionRole !== "SELLER"))
     ) {
       const callbackUrl = encodeURIComponent(pathname + window.location.search);
-      window.location.href = `/seller/login?callbackUrl=${callbackUrl}`;
+      window.location.href = sellerRoute(`/login?callbackUrl=${callbackUrl}`, host);
     }
   }, [status, sessionRole]);
 
@@ -378,11 +392,13 @@ export function useSellerProfile() {
         } else if (res.status === 401) {
           if (typeof window !== "undefined") {
             const pathname = window.location.pathname;
+            const host = window.location.host;
+            const normPath = normalizePortalPathname(pathname, host);
             const isPublicSellerPath = isPublicSellerRoute(pathname);
 
-            if (!isPublicSellerPath && (pathname.startsWith("/seller") || pathname.startsWith("/dashboard/seller"))) {
+            if (!isPublicSellerPath && (normPath.startsWith("/seller") || normPath.startsWith("/dashboard/seller"))) {
               const callbackUrl = encodeURIComponent(pathname + window.location.search);
-              window.location.href = `/seller/login?callbackUrl=${callbackUrl}`;
+              window.location.href = sellerRoute(`/login?callbackUrl=${callbackUrl}`, host);
             }
           }
         }

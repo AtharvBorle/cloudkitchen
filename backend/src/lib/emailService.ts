@@ -129,6 +129,48 @@ export function getAppUrl(): string {
 
 const APP_URL = getAppUrl();
 
+export function getSellerAppUrl(): string {
+  const explicit = (process.env.SELLER_APP_URL || "").trim().replace(/\/+$/, "");
+  if (explicit) {
+    return /^https?:\/\//i.test(explicit) ? explicit : `https://${explicit}`;
+  }
+  const base = getAppUrl();
+  try {
+    const parsed = new URL(base);
+    const host = parsed.hostname.toLowerCase();
+    if (host === "localhost" || host.endsWith(".localhost")) {
+      return `${parsed.protocol}//seller.${parsed.host}`;
+    }
+    if (host === "neocloudbites.com" || host === "www.neocloudbites.com" || host.endsWith(".neocloudbites.com")) {
+      const cleanRoot = parsed.host.replace(/^www\./i, "").replace(/^(seller|rider)\./i, "");
+      return `${parsed.protocol}//seller.${cleanRoot}`;
+    }
+  } catch {}
+  return `${base}/seller`;
+}
+
+export function getRiderAppUrl(): string {
+  const explicit = (process.env.RIDER_APP_URL || "").trim().replace(/\/+$/, "");
+  if (explicit) {
+    return /^https?:\/\//i.test(explicit) ? explicit : `https://${explicit}`;
+  }
+  const base = getAppUrl();
+  try {
+    const parsed = new URL(base);
+    const host = parsed.hostname.toLowerCase();
+    if (host === "localhost" || host.endsWith(".localhost")) {
+      return `${parsed.protocol}//rider.${parsed.host}`;
+    }
+    if (host === "neocloudbites.com" || host === "www.neocloudbites.com" || host.endsWith(".neocloudbites.com")) {
+      const cleanRoot = parsed.host.replace(/^www\./i, "").replace(/^(seller|rider)\./i, "");
+      return `${parsed.protocol}//rider.${cleanRoot}`;
+    }
+  } catch {}
+  return `${base}/delivery`;
+}
+
+const SELLER_APP_URL = getSellerAppUrl();
+
 let transporter: ReturnType<typeof nodemailer.createTransport> | null = null;
 
 export function getTransporter(): ReturnType<typeof nodemailer.createTransport> | null {
@@ -376,7 +418,7 @@ export async function sendSellerApplicationSubmittedEmail({
     </div>
 
     <div style="text-align: center; margin-top: 24px;">
-      <a href="${APP_URL}/seller/login" class="btn">Track Application Status</a>
+      <a href="${SELLER_APP_URL}/login" class="btn">Track Application Status</a>
     </div>
   `;
 
@@ -440,7 +482,7 @@ export async function sendSellerApplicationRejectedEmail({
     </div>
 
     <div style="text-align: center; margin-top: 24px;">
-      <a href="${reapplyUrl || `${getAppUrl()}/seller/revision`}" class="btn btn-red">Reapply and Update Documents</a>
+      <a href="${reapplyUrl || `${getSellerAppUrl()}/revision`}" class="btn btn-red">Reapply and Update Documents</a>
     </div>
   `;
 
@@ -501,7 +543,7 @@ export async function sendSellerApplicationApprovedEmail({
     </div>
 
     <div style="text-align: center; margin-top: 26px;">
-      <a href="${dashboardUrl || `${APP_URL}/seller/dashboard`}" class="btn btn-green">Go to Seller Dashboard</a>
+      <a href="${dashboardUrl || `${SELLER_APP_URL}/dashboard`}" class="btn btn-green">Go to Seller Dashboard</a>
     </div>
   `;
 
@@ -568,7 +610,7 @@ export async function sendKitchenSoftDeletedEmail({
     </div>
 
     <div style="text-align: center; margin-top: 24px;">
-      <a href="${APP_URL}/seller/login?deletion_scheduled=true" class="btn">Log In to Cancel Deletion</a>
+      <a href="${SELLER_APP_URL}/login?deletion_scheduled=true" class="btn">Log In to Cancel Deletion</a>
     </div>
   `;
 
@@ -675,7 +717,7 @@ export async function sendKitchenDeletionRevokedEmail({
     </div>
 
     <div style="text-align: center; margin-top: 24px;">
-      <a href="${APP_URL}/seller/dashboard" class="btn btn-green">Go to Seller Dashboard</a>
+      <a href="${SELLER_APP_URL}/dashboard" class="btn btn-green">Go to Seller Dashboard</a>
     </div>
   `;
 
@@ -801,7 +843,7 @@ export async function sendSellerSubscriptionInvoiceEmail({
     </table>
 
     <div style="text-align: center; margin-top: 26px;">
-      <a href="${APP_URL}/seller/dashboard" class="btn btn-green">View Seller Dashboard</a>
+      <a href="${SELLER_APP_URL}/dashboard" class="btn btn-green">View Seller Dashboard</a>
     </div>
   `;
 
@@ -859,7 +901,7 @@ export async function sendSellerSubscriptionEndingSoonEmail({
     </div>
 
     <div style="text-align: center; margin-top: 24px;">
-      <a href="${renewUrl || `${APP_URL}/seller/subscription`}" class="btn">Renew Subscription Now</a>
+      <a href="${renewUrl || `${SELLER_APP_URL}/subscription`}" class="btn">Renew Subscription Now</a>
     </div>
   `;
 
@@ -913,7 +955,7 @@ export async function sendSellerSubscriptionEndedEmail({
     </div>
 
     <div style="text-align: center; margin-top: 24px;">
-      <a href="${renewUrl || `${APP_URL}/seller/subscription`}" class="btn btn-red">Reactivate Subscription</a>
+      <a href="${renewUrl || `${SELLER_APP_URL}/subscription`}" class="btn btn-red">Reactivate Subscription</a>
     </div>
   `;
 
@@ -1879,7 +1921,7 @@ export async function sendCouponExpiredEmail({
     </div>
 
     <div style="text-align: center; margin-top: 26px;">
-      <a href="${APP_URL}/seller/coupons" class="btn btn-purple">Create New Coupon Campaign</a>
+      <a href="${SELLER_APP_URL}/offers" class="btn btn-purple">Create New Coupon Campaign</a>
     </div>
   `;
 

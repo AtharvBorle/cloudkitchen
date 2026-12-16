@@ -36,6 +36,7 @@ import {
 } from "@/lib/meal-subscriptions";
 import PaginationControls from "../common/PaginationControls";
 import DeliveryOtpModal from "./DeliveryOtpModal";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export default function DeliveriesCanvas() {
   const seller = useSellerProfile();
@@ -213,7 +214,7 @@ export default function DeliveriesCanvas() {
           {/* Header Row */}
           <div style={{ marginBottom: "24px" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", color: "#64748B", marginBottom: "8px" }}>
-              <Link href="/seller/subscription" style={{ color: "#64748B", textDecoration: "none" }}>
+              <Link href={sellerRoute("/seller/subscription")} style={{ color: "#64748B", textDecoration: "none" }}>
                 Subscriptions
               </Link>
               <span>/</span>
@@ -254,7 +255,7 @@ export default function DeliveriesCanvas() {
                 </button>
 
                 <Link
-                  href="/seller/subscription/timings"
+                  href={sellerRoute("/seller/subscription/timings")}
                   style={{
                     display: "inline-flex",
                     alignItems: "center",
