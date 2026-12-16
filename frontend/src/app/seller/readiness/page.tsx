@@ -7,6 +7,7 @@ import Topbar from "@/components/seller/nav/Topbar";
 import { SellerReadinessChecklist } from "@/components/seller";
 import styles from "@/components/seller/seller-dashboard/SellerDashboard.module.css";
 import { fetchApi } from "@/lib/fetch-api";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export default function SellerReadinessPage() {
   const router = useRouter();
@@ -43,7 +44,7 @@ export default function SellerReadinessPage() {
         <main className={styles.mainContent} style={{ paddingTop: "12px", gap: 0 }}>
           <SellerReadinessChecklist
             onCompleted={() => {
-              router.push("/seller/dashboard");
+              router.push(sellerRoute("/seller/dashboard"));
             }}
           />
         </main>

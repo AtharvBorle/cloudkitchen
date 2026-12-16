@@ -3,6 +3,7 @@
 import { signOut } from "next-auth/react";
 
 import { clearCachedProfile } from "@/hooks/useSellerProfile";
+import { getCrossPortalUrl, getPortalFromHost } from "@/lib/portal-urls";
 
 export type AppUserRole =
   | "USER"
@@ -14,17 +15,22 @@ export type AppUserRole =
   | "DELIVERY";
 
 /**
- * Returns the respective login route based on user role.
+ * Returns the respective login route based on user role and current host/subdomain.
  */
 export function getLoginRouteForRole(role?: string | null): string {
-  if (!role) return "/login";
-  const r = role.toUpperCase();
-  if (r === "SELLER") return "/seller/login";
-  if (r === "DELIVERY") return "/delivery";
-  if (r === "SUPERADMIN" || r === "AGENT" || r === "ADMIN" || r === "SUPPORT") {
-    return "/admin";
+  const host = typeof window !== "undefined" ? window.location.host : "";
+  if (!role) {
+    const portal = getPortalFromHost(host);
+    if (portal === "seller" || portal === "rider") return "/login";
+    return "/login";
   }
-  return "/login";
+  const r = role.toUpperCase();
+  if (r === "SELLER") return getCrossPortalUrl("seller", "/login", host);
+  if (r === "DELIVERY") return getCrossPortalUrl("rider", "/login", host);
+  if (r === "SUPERADMIN" || r === "AGENT" || r === "ADMIN" || r === "SUPPORT") {
+    return getCrossPortalUrl("customer", "/admin", host);
+  }
+  return getCrossPortalUrl("customer", "/login", host);
 }
 
 /**

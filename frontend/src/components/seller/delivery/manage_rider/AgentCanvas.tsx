@@ -21,6 +21,7 @@ import {
 import { fetchApi } from "@/lib/fetch-api";
 import { validateEmail } from "@/lib/email-validation";
 import styles from "./AgentCanvas.module.css";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export interface AgentFormData {
   fullName: string;
@@ -95,7 +96,7 @@ export default function AgentCanvas({
       onCancel();
       return;
     }
-    router.push("/seller/delivery");
+    router.push(sellerRoute("/seller/delivery"));
   };
 
   // Form Submission
@@ -156,7 +157,7 @@ export default function AgentCanvas({
           if (onSubmitSuccess) {
             onSubmitSuccess(resData);
           } else {
-            router.push("/seller/delivery");
+            router.push(sellerRoute("/seller/delivery"));
           }
         }, 800);
       } else {

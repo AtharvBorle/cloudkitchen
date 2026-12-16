@@ -103,6 +103,7 @@ export function formatDisplayOrderId(idOrNum?: string): string {
 
 import { useSellerProfile, isGenericFallbackName } from "@/hooks/useSellerProfile";
 import { useSellerNotifications } from "@/hooks/useSellerNotifications";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export interface ResponsiveSellerOrdersProps {
   orders?: ResponsiveOrderItem[];
@@ -595,7 +596,7 @@ export const ResponsiveSellerOrders: React.FC<ResponsiveSellerOrdersProps> = ({
     if (onOrderClick) {
       onOrderClick(order);
     } else {
-      router.push(`/seller/orders/details?orderId=${encodeURIComponent(order.id)}&from=orders`);
+      router.push(sellerRoute(`/seller/orders/details?orderId=${encodeURIComponent(order.id)}&from=orders`));
     }
   };
 
@@ -670,7 +671,7 @@ export const ResponsiveSellerOrders: React.FC<ResponsiveSellerOrdersProps> = ({
             >
               <Menu size={24} />
             </button>
-            <Link href="/seller/dashboard" className={styles.headerLogoLink} title="Neo Cloud Bites">
+            <Link href={sellerRoute("/seller/dashboard")} className={styles.headerLogoLink} title="Neo Cloud Bites">
               <div className={styles.headerLogoWrapper}>
                 <Image
                   src="/images/logo-nav.png"
@@ -693,7 +694,7 @@ export const ResponsiveSellerOrders: React.FC<ResponsiveSellerOrdersProps> = ({
               if (onNotificationClick) {
                 onNotificationClick();
               } else {
-                router.push("/seller/notifications");
+                router.push(sellerRoute("/seller/notifications"));
               }
             }}
             aria-label="Notifications"
@@ -868,7 +869,7 @@ export const ResponsiveSellerOrders: React.FC<ResponsiveSellerOrdersProps> = ({
                         className={styles.customerStatsRow}
                         onClick={(e) => {
                           e.stopPropagation();
-                          router.push("/seller/res/orders/reliability");
+                          router.push(sellerRoute("/seller/res/orders/reliability"));
                         }}
                         title="View Customer Reliability Score"
                         style={{ cursor: "pointer" }}
@@ -945,7 +946,7 @@ export const ResponsiveSellerOrders: React.FC<ResponsiveSellerOrdersProps> = ({
                               className={styles.acceptButton}
                               onClick={(e) => {
                                 e.stopPropagation();
-                                router.push(`/seller/orders/assign-rider?orderId=${encodeURIComponent(order.id)}`);
+                                router.push(sellerRoute(`/seller/orders/assign-rider?orderId=${encodeURIComponent(order.id)}`));
                               }}
                               title="Assign Delivery Partner"
                             >

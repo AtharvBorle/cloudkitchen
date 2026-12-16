@@ -37,6 +37,7 @@ export interface ResponsiveMenuProps {
 
 import { useSellerProfile, isGenericFallbackName } from "@/hooks/useSellerProfile";
 import { useSellerNotifications } from "@/hooks/useSellerNotifications";
+import { sellerRoute } from "@/lib/portal-urls";
 
 const EMPTY_DISHES: ResponsiveDishItem[] = [];
 
@@ -97,7 +98,7 @@ export const ResponsiveMenu: React.FC<ResponsiveMenuProps> = ({
     if (onAddItem) {
       onAddItem();
     } else {
-      router.push("/seller/menu/item");
+      router.push(sellerRoute("/seller/menu/item"));
     }
   };
 
@@ -105,7 +106,7 @@ export const ResponsiveMenu: React.FC<ResponsiveMenuProps> = ({
     if (onEditDish) {
       onEditDish(dishId);
     } else {
-      router.push(`/seller/edit-menu?id=${dishId}`);
+      router.push(sellerRoute(`/seller/edit-menu?id=${dishId}`));
     }
   };
 
@@ -199,7 +200,7 @@ export const ResponsiveMenu: React.FC<ResponsiveMenuProps> = ({
             >
               <MenuIcon size={24} />
             </button>
-            <Link href="/seller/dashboard" className={styles.headerLogoLink} title="Neo Cloud Bites">
+            <Link href={sellerRoute("/seller/dashboard")} className={styles.headerLogoLink} title="Neo Cloud Bites">
               <div className={styles.headerLogoWrapper}>
                 <Image
                   src="/images/logo-nav.png"
@@ -219,7 +220,7 @@ export const ResponsiveMenu: React.FC<ResponsiveMenuProps> = ({
             <button
               type="button"
               className={styles.iconButton}
-              onClick={() => router.push("/seller/notifications")}
+              onClick={() => router.push(sellerRoute("/seller/notifications"))}
               aria-label="Notifications"
               title="Notifications"
             >

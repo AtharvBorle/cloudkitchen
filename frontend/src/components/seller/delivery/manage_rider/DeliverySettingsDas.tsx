@@ -15,6 +15,7 @@ import SellerSidebar from "../../sidebar/Sidebar";
 import Topbar from "../../nav/Topbar";
 import { fetchApi } from "@/lib/fetch-api";
 import { useSellerProfile, updateCachedProfile, isGenericFallbackName } from "@/hooks/useSellerProfile";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export interface DeliverySettingsDasProps {
   topbarTitle?: string;
@@ -138,7 +139,7 @@ export default function DeliverySettingsDas({
 
       showToast("Delivery settings saved successfully!");
       setTimeout(() => {
-        router.push("/seller/delivery");
+        router.push(sellerRoute("/seller/delivery"));
       }, 900);
     } catch (err) {
       console.error("Failed to save delivery settings:", err);
@@ -205,7 +206,7 @@ export default function DeliverySettingsDas({
           {/* Back Link */}
           <button
             type="button"
-            onClick={() => router.push("/seller/delivery")}
+            onClick={() => router.push(sellerRoute("/seller/delivery"))}
             style={{
               background: "none",
               border: "none",
@@ -460,7 +461,7 @@ export default function DeliverySettingsDas({
             <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "12px", marginTop: "12px" }}>
               <button
                 type="button"
-                onClick={() => router.push("/seller/delivery")}
+                onClick={() => router.push(sellerRoute("/seller/delivery"))}
                 style={{
                   backgroundColor: "#FFFFFF",
                   border: "1.5px solid #CBD5E1",

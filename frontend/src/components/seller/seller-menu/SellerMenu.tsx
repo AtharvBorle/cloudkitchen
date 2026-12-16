@@ -11,6 +11,7 @@ import { useSellerProfile, toggleSellerOnlineStatus } from "@/hooks/useSellerPro
 import { broadcastShopTimingAlert, broadcastStockAlert } from "@/hooks/useSellerNotifications";
 import PaginationControls from "../common/PaginationControls";
 import styles from "./SellerMenu.module.css";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export type MenuCategoryFilter = string;
 
@@ -566,7 +567,7 @@ export default function SellerMenu({
     if (onAddNewDish) {
       onAddNewDish();
     } else {
-      router.push("/seller/edit-menu");
+      router.push(sellerRoute("/seller/edit-menu"));
     }
   };
 
@@ -1153,7 +1154,7 @@ export default function SellerMenu({
                             className={styles.editDishBtn}
                             aria-label={`Edit ${dish.name}`}
                             title="Edit dish"
-                            onClick={() => router.push(`/seller/edit-menu?id=${dish.id}`)}
+                            onClick={() => router.push(sellerRoute(`/seller/edit-menu?id=${dish.id}`))}
                           >
                             <SquarePen size={16} strokeWidth={2.2} />
                           </button>

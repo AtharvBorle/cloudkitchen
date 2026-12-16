@@ -11,6 +11,7 @@ import { useRealtimeStream } from "@/hooks/useRealtimeStream";
 import { addSellerNotification } from "@/hooks/useSellerNotifications";
 import { playNewOrderChime } from "@/lib/audio-chime";
 import { formatOrderDeliveryAddress } from "@/components/seller/seller-orders/SellerOrders";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export default function ResponsiveSellerDashboardPage() {
   const [overviewData, setOverviewData] = useState<any | null>(null);
@@ -69,7 +70,7 @@ export default function ResponsiveSellerDashboardPage() {
                 details: `Customer: ${o.user?.name || "Customer"}${customerPhone ? ` • Phone: ${customerPhone}` : ""}${address ? ` • Address: ${address}` : ""}`,
                 severity: "success",
                 actionLabel: "View Order",
-                actionHref: `/seller/orders/details?orderId=${encodeURIComponent(o.id)}&from=dashboard`,
+                actionHref: sellerRoute(`/seller/orders/details?orderId=${encodeURIComponent(o.id)}&from=dashboard`),
               });
             }
           });
@@ -119,7 +120,7 @@ export default function ResponsiveSellerDashboardPage() {
             details: `Customer: ${o.user?.name || "Customer"}${customerPhone ? ` • Phone: ${customerPhone}` : ""}${address ? ` • Address: ${address}` : ""}`,
             severity: "success",
             actionLabel: "View Order",
-            actionHref: `/seller/orders/details?orderId=${encodeURIComponent(orderId)}&from=dashboard`,
+            actionHref: sellerRoute(`/seller/orders/details?orderId=${encodeURIComponent(orderId)}&from=dashboard`),
           });
         }
       }
@@ -172,7 +173,7 @@ export default function ResponsiveSellerDashboardPage() {
         amount: `₹${o.totalAmount || 0}`,
         timeAgo: timeAgoStr,
         status: statusText,
-        href: `/seller/orders/details?orderId=${encodeURIComponent(o.id)}&from=dashboard`,
+        href: sellerRoute(`/seller/orders/details?orderId=${encodeURIComponent(o.id)}&from=dashboard`),
       };
     });
   }, [dateFilteredOrders]);

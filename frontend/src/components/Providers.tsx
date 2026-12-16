@@ -3,6 +3,12 @@
 import { SessionProvider, useSession } from "next-auth/react";
 import { ReactNode, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import {
+    getPortalFromHost,
+    normalizePortalPathname,
+    riderRoute,
+    sellerRoute,
+} from "@/lib/portal-urls";
 
 function AuthHistorySecurityLock() {
     const pathname = usePathname();
@@ -15,22 +21,24 @@ function AuthHistorySecurityLock() {
             return;
         }
 
+        const host = typeof window !== "undefined" ? window.location.host : "";
+        const normPath = normalizePortalPathname(pathname, host);
         const role = ((session.user as any)?.role || "USER").toUpperCase();
         const isSeller = role === "SELLER";
         const isMobile = typeof window !== "undefined" && window.innerWidth <= 768;
 
         const isSellerOnboarding = Boolean(
-            pathname?.startsWith("/seller/registration") ||
-            pathname?.startsWith("/seller/account-information") ||
-            pathname?.startsWith("/seller/business-information") ||
-            pathname?.startsWith("/seller/confirm-information") ||
-            pathname?.startsWith("/seller/confirm-registration") ||
-            pathname?.startsWith("/seller/legal-documents") ||
-            pathname?.startsWith("/seller/legal-information") ||
-            pathname?.startsWith("/seller/media-gallery") ||
-            pathname?.startsWith("/seller/media-information") ||
-            pathname?.startsWith("/seller/verification") ||
-            pathname?.startsWith("/seller/revision")
+            normPath?.startsWith("/seller/registration") ||
+            normPath?.startsWith("/seller/account-information") ||
+            normPath?.startsWith("/seller/business-information") ||
+            normPath?.startsWith("/seller/confirm-information") ||
+            normPath?.startsWith("/seller/confirm-registration") ||
+            normPath?.startsWith("/seller/legal-documents") ||
+            normPath?.startsWith("/seller/legal-information") ||
+            normPath?.startsWith("/seller/media-gallery") ||
+            normPath?.startsWith("/seller/media-information") ||
+            normPath?.startsWith("/seller/verification") ||
+            normPath?.startsWith("/seller/revision")
         );
 
         if (isSeller && isSellerOnboarding) {
@@ -38,22 +46,24 @@ function AuthHistorySecurityLock() {
         }
 
         const targetDashboard = isSeller
-            ? (pathname?.startsWith("/seller/res") || isMobile ? "/seller/res/dashboard" : "/seller/dashboard")
+            ? sellerRoute(normPath?.startsWith("/seller/res") || isMobile ? "/res/dashboard" : "/dashboard", host)
             : role === "ADMIN" || role === "SUPERADMIN"
             ? "/dashboard/admin"
             : role === "DELIVERY"
-            ? "/dashboard/delivery"
+            ? riderRoute("/dashboard", host)
             : "/";
 
         const isAuthRoute = Boolean(
-            pathname === "/login" ||
-            pathname === "/auth/login" ||
-            pathname === "/signup" ||
-            pathname === "/auth/register/user" ||
-            pathname === "/seller/login" ||
-            pathname === "/seller/res/login" ||
-            pathname === "/seller" ||
-            pathname === "/auth/login/seller"
+            normPath === "/login" ||
+            normPath === "/auth/login" ||
+            normPath === "/signup" ||
+            normPath === "/auth/register/user" ||
+            normPath === "/seller/login" ||
+            normPath === "/seller/res/login" ||
+            normPath === "/seller" ||
+            normPath === "/auth/login/seller" ||
+            normPath === "/delivery" ||
+            normPath === "/auth/login/delivery"
         );
 
         if (isAuthRoute) {
@@ -66,7 +76,8 @@ function AuthHistorySecurityLock() {
                 return;
             }
 
-            const currentPath = window.location.pathname;
+            const currentHost = window.location.host;
+            const currentPath = normalizePortalPathname(window.location.pathname, currentHost);
             const isTargetAuth = Boolean(
                 currentPath === "/login" ||
                 currentPath === "/auth/login" ||
@@ -75,7 +86,9 @@ function AuthHistorySecurityLock() {
                 currentPath === "/seller/login" ||
                 currentPath === "/seller/res/login" ||
                 currentPath === "/seller" ||
-                currentPath === "/auth/login/seller"
+                currentPath === "/auth/login/seller" ||
+                currentPath === "/delivery" ||
+                currentPath === "/auth/login/delivery"
             );
 
             // Only intercept if browser back navigates to a login/auth page while authenticated

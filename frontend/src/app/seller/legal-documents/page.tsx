@@ -8,6 +8,7 @@ import {
   LegalDocumentsData,
 } from "@/components/seller";
 import { getSellerDraft, saveSellerDraft } from "@/lib/seller-registration-store";
+import { sellerRoute } from "@/lib/portal-urls";
 
 function LegalDocumentsContent() {
   const router = useRouter();
@@ -51,14 +52,14 @@ function LegalDocumentsContent() {
       ifscCode: data.ifscCode,
     });
     if (isFromReview) {
-      router.push("/seller/confirm-registration");
+      router.push(sellerRoute("/seller/confirm-registration"));
     } else {
-      router.push("/seller/media-gallery");
+      router.push(sellerRoute("/seller/media-gallery"));
     }
   };
 
   const handleBack = () => {
-    router.push("/seller/business-information");
+    router.push(sellerRoute("/seller/business-information"));
   };
 
   return (

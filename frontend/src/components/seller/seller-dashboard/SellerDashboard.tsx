@@ -32,6 +32,7 @@ import { performLogout } from "@/lib/logout";
 import { getRemainingSeconds, formatOrderDeliveryAddress } from "../seller-orders/SellerOrders";
 import { useRoomModule } from "@/context/RoomModuleContext";
 import styles from "./SellerDashboard.module.css";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export interface OrderItem {
   id: string;
@@ -300,7 +301,7 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
                     timestamp: o.createdAt || new Date().toISOString(),
                     severity: "success",
                     actionLabel: "View Order",
-                    actionHref: `/seller/orders/details?orderId=${encodeURIComponent(o.id)}`,
+                    actionHref: sellerRoute(`/seller/orders/details?orderId=${encodeURIComponent(o.id)}`),
                   });
                 } catch {}
               }
@@ -361,7 +362,7 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
             details: `Customer: ${o.user?.name || "Customer"}${customerPhone ? ` • Phone: ${customerPhone}` : ""}${address ? ` • Address: ${address}` : ""}`,
             severity: "success",
             actionLabel: "View Order",
-            actionHref: `/seller/orders/details?orderId=${encodeURIComponent(orderId)}`,
+            actionHref: sellerRoute(`/seller/orders/details?orderId=${encodeURIComponent(orderId)}`),
           });
         }
       }
@@ -517,7 +518,7 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
               )}
               <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", justifyContent: "center", marginTop: "10px" }}>
                 <Link
-                  href="/seller/verification-status"
+                  href={sellerRoute("/seller/verification-status")}
                   style={{
                     padding: "11px 20px",
                     background: "linear-gradient(135deg, #EA580C, #F97316)",
@@ -531,7 +532,7 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
                   View Verification Status
                 </Link>
                 <Link
-                  href="/seller/support"
+                  href={sellerRoute("/seller/support")}
                   style={{
                     padding: "11px 20px",
                     backgroundColor: "#F1F5F9",
@@ -602,7 +603,7 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
                     </div>
                   </div>
                   <Link
-                    href="/seller/payment"
+                    href={sellerRoute("/seller/payment")}
                     style={{
                       padding: "10px 18px",
                       backgroundColor: "#FF5500",
@@ -874,7 +875,7 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
                       </span>
                     )}
                   </div>
-                  <Link href="/seller/orders" className={styles.viewAllLink}>
+                  <Link href={sellerRoute("/seller/orders")} className={styles.viewAllLink}>
                     <span>View All Orders</span>
                     <ArrowRight size={16} strokeWidth={2.4} />
                   </Link>

@@ -4,6 +4,7 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { SellerLogin, SellerResponsiveWrapper, ResSellerLogin } from "@/components/seller";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export default function SellerPortalRoot() {
     const { data: session, status } = useSession();
@@ -13,7 +14,7 @@ export default function SellerPortalRoot() {
         if (status === "authenticated" && session?.user) {
             const role = session.user.role;
             if (role === "SELLER") {
-                router.replace("/seller/dashboard");
+                router.replace(sellerRoute("/dashboard"));
             }
             // If the user is logged in with a non-seller role (e.g. USER, ADMIN, DELIVERY),
             // do NOT auto-redirect away. Let them see Seller login so they can log in cleanly.

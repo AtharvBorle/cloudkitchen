@@ -26,6 +26,7 @@ import {
   HelpCircle,
 } from "lucide-react";
 import styles from "./SellerPayment.module.css";
+import { sellerRoute } from "@/lib/portal-urls";
 
 interface SubscriptionPlanItem {
   id: string;
@@ -586,7 +587,7 @@ export default function SellerPaymentCanvasDas() {
                 Please check back later or contact partner support to configure custom enterprise onboarding.
               </p>
               <Link
-                href="/seller/support"
+                href={sellerRoute("/seller/support")}
                 style={{
                   marginTop: "8px",
                   display: "inline-flex",
@@ -821,7 +822,7 @@ export default function SellerPaymentCanvasDas() {
               type="button"
               onClick={() => {
                 setShowSuccessModal(false);
-                router.push("/seller/dashboard");
+                router.push(sellerRoute("/seller/dashboard"));
               }}
               className={styles.successActionBtn}
             >

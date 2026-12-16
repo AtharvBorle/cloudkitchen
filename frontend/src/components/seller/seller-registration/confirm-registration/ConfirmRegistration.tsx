@@ -10,6 +10,7 @@ import {
   SellerRegistrationDraft,
 } from "@/lib/seller-registration-store";
 import { useRoomModule } from "@/context/RoomModuleContext";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export interface ConfirmRegistrationProps {
   draft?: Partial<SellerRegistrationDraft>;
@@ -134,7 +135,7 @@ export const ConfirmRegistration: React.FC<ConfirmRegistrationProps> = ({
           </div>
           {(errorMessage.includes("exists") || errorMessage.includes("sign in") || errorMessage.includes("login")) && (
             <Link
-              href="/seller/login"
+              href={sellerRoute("/seller/login")}
               style={{
                 backgroundColor: "#DC2626",
                 color: "#FFFFFF",
@@ -159,7 +160,7 @@ export const ConfirmRegistration: React.FC<ConfirmRegistrationProps> = ({
         <div className={styles.mobileCard}>
           <div className={styles.cardHeader}>
             <h3 className={styles.cardTitle}>Account</h3>
-            <Link href="/seller/account-information?from=review" className={styles.editLink}>
+            <Link href={sellerRoute("/seller/account-information?from=review")} className={styles.editLink}>
               Edit
             </Link>
           </div>
@@ -183,7 +184,7 @@ export const ConfirmRegistration: React.FC<ConfirmRegistrationProps> = ({
         <div className={styles.mobileCard}>
           <div className={styles.cardHeader}>
             <h3 className={styles.cardTitle}>Business</h3>
-            <Link href="/seller/business-information?from=review" className={styles.editLink}>
+            <Link href={sellerRoute("/seller/business-information?from=review")} className={styles.editLink}>
               Edit
             </Link>
           </div>
@@ -211,7 +212,7 @@ export const ConfirmRegistration: React.FC<ConfirmRegistrationProps> = ({
         <div className={styles.mobileCard}>
           <div className={styles.cardHeader}>
             <h3 className={styles.cardTitle}>Documents & Bank</h3>
-            <Link href="/seller/legal-documents?from=review" className={styles.editLink}>
+            <Link href={sellerRoute("/seller/legal-documents?from=review")} className={styles.editLink}>
               Edit
             </Link>
           </div>
@@ -247,7 +248,7 @@ export const ConfirmRegistration: React.FC<ConfirmRegistrationProps> = ({
         <div className={styles.mobileCard}>
           <div className={styles.cardHeader}>
             <h3 className={styles.cardTitle}>Media ({allImages.length} Photos)</h3>
-            <Link href="/seller/media-gallery?from=review" className={styles.editLink}>
+            <Link href={sellerRoute("/seller/media-gallery?from=review")} className={styles.editLink}>
               Edit
             </Link>
           </div>
@@ -282,7 +283,7 @@ export const ConfirmRegistration: React.FC<ConfirmRegistrationProps> = ({
           <div className={styles.sectionBlock}>
             <div className={styles.sectionHeader}>
               <h3 className={styles.sectionTitle}>Account Details</h3>
-              <Link href="/seller/account-information?from=review" className={styles.editBtn}>
+              <Link href={sellerRoute("/seller/account-information?from=review")} className={styles.editBtn}>
                 Edit
               </Link>
             </div>
@@ -306,7 +307,7 @@ export const ConfirmRegistration: React.FC<ConfirmRegistrationProps> = ({
           <div className={styles.sectionBlock}>
             <div className={styles.sectionHeader}>
               <h3 className={styles.sectionTitle}>Business Details</h3>
-              <Link href="/seller/business-information?from=review" className={styles.editBtn}>
+              <Link href={sellerRoute("/seller/business-information?from=review")} className={styles.editBtn}>
                 Edit
               </Link>
             </div>
@@ -342,7 +343,7 @@ export const ConfirmRegistration: React.FC<ConfirmRegistrationProps> = ({
           <div className={styles.sectionBlock}>
             <div className={styles.sectionHeader}>
               <h3 className={styles.sectionTitle}>Legal Documents & Payout</h3>
-              <Link href="/seller/legal-documents?from=review" className={styles.editBtn}>
+              <Link href={sellerRoute("/seller/legal-documents?from=review")} className={styles.editBtn}>
                 Edit
               </Link>
             </div>
@@ -374,7 +375,7 @@ export const ConfirmRegistration: React.FC<ConfirmRegistrationProps> = ({
           <div className={styles.sectionBlock}>
             <div className={styles.sectionHeader}>
               <h3 className={styles.sectionTitle}>Media Assets ({allImages.length} Photos)</h3>
-              <Link href="/seller/media-gallery?from=review" className={styles.editBtn}>
+              <Link href={sellerRoute("/seller/media-gallery?from=review")} className={styles.editBtn}>
                 Edit
               </Link>
             </div>

@@ -11,6 +11,7 @@ import RoomConfigCanvas, {
 
 import { useSellerProfile, isGenericFallbackName } from "@/hooks/useSellerProfile";
 import { useRoomModule } from "@/context/RoomModuleContext";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export interface RoomConfigCanvasDasProps extends RoomConfigCanvasProps {
   topbarTitle?: string;
@@ -39,7 +40,7 @@ export default function RoomConfigCanvasDas({
 
   useEffect(() => {
     if (!isRoomEnabled) {
-      router.replace("/seller/dashboard");
+      router.replace(sellerRoute("/seller/dashboard"));
     }
   }, [isRoomEnabled, router]);
 

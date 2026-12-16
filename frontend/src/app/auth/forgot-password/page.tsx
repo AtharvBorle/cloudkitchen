@@ -20,12 +20,25 @@ import {
 } from "lucide-react";
 import { validateEmail } from "@/lib/email-validation";
 import { fetchApi } from "@/lib/fetch-api";
+import { getPortalFromHost, riderRoute, sellerRoute } from "@/lib/portal-urls";
 
 function ForgotPasswordForm() {
     const router = useRouter();
     const searchParams = useSearchParams();
-    const isSeller = searchParams.get("type") === "seller";
-    const loginPath = isSeller ? "/seller/login" : "/login";
+    const [host, setHost] = useState("");
+    useEffect(() => {
+        if (typeof window !== "undefined") {
+            setHost(window.location.host);
+        }
+    }, []);
+    const hostPortal = getPortalFromHost(host);
+    const isSeller = searchParams.get("type") === "seller" || hostPortal === "seller";
+    const isDelivery = searchParams.get("type") === "delivery" || hostPortal === "rider";
+    const loginPath = isSeller
+        ? sellerRoute("/login", host)
+        : isDelivery
+        ? riderRoute("/login", host)
+        : "/login";
 
     // Step state: 1 = Enter Identifier, 2 = Verify OTP & Set Password, 3 = Success
     const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -67,7 +80,7 @@ function ForgotPasswordForm() {
 
         let payload: any = {
             method,
-            role: isSeller ? "SELLER" : "USER",
+            role: isSeller ? "SELLER" : isDelivery ? "DELIVERY" : "USER",
         };
 
         if (method === "email") {
@@ -123,7 +136,7 @@ function ForgotPasswordForm() {
 
         const payload: any = {
             method,
-            role: isSeller ? "SELLER" : "USER",
+            role: isSeller ? "SELLER" : isDelivery ? "DELIVERY" : "USER",
         };
 
         if (method === "email") {
@@ -193,7 +206,7 @@ function ForgotPasswordForm() {
                     otp: otp.trim(),
                     newPassword: newPassword.trim(),
                     confirmPassword: confirmPassword.trim(),
-                    role: isSeller ? "SELLER" : "USER",
+                    role: isSeller ? "SELLER" : isDelivery ? "DELIVERY" : "USER",
                 }),
             });
 

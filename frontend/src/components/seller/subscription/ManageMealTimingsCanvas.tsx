@@ -26,6 +26,7 @@ import {
   fetchMealSlots,
   updateMealSlotConfig,
 } from "@/lib/meal-subscriptions";
+import { sellerRoute } from "@/lib/portal-urls";
 
 // 30-minute intervals: 12:00 AM, 12:30 AM, ..., 11:30 PM
 const TIME_OPTIONS: string[] = [];
@@ -178,7 +179,7 @@ export default function ManageMealTimingsCanvas() {
           {/* Breadcrumbs & Header */}
           <div style={{ marginBottom: "28px" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", color: "#64748B", marginBottom: "8px" }}>
-              <Link href="/seller/subscription" style={{ color: "#64748B", textDecoration: "none" }}>
+              <Link href={sellerRoute("/seller/subscription")} style={{ color: "#64748B", textDecoration: "none" }}>
                 Subscriptions
               </Link>
               <span>/</span>
@@ -220,7 +221,7 @@ export default function ManageMealTimingsCanvas() {
                   </button>
                 )}
                 <Link
-                  href="/seller/subscription"
+                  href={sellerRoute("/seller/subscription")}
                   style={{
                     display: "inline-flex",
                     alignItems: "center",

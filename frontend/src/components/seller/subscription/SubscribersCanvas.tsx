@@ -11,6 +11,7 @@ import {
 import { getMealSlotDetails } from "@/lib/meal-slots";
 import { formatDeliveryAddressDisplay } from "./ManageSubscriptionCanvas";
 import PaginationControls from "../common/PaginationControls";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export type SubscriberFilterTab = "all" | "active" | "expired" | "paused";
 
@@ -182,7 +183,7 @@ export default function SubscribersCanvas({
           }}
         >
           <Link
-            href="/seller/subscription"
+            href={sellerRoute("/seller/subscription")}
             style={{
               color: "#334155",
               textDecoration: "none",

@@ -31,6 +31,7 @@ import {
 import { Trash2, Power, Eye, EyeOff } from "lucide-react";
 import { formatMealTimingDisplay, getSlotDeliveryTime, extractTimeRangeString } from "@/lib/meal-slots";
 import PaginationControls from "../common/PaginationControls";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export function formatDeliveryAddressDisplay(rawAddress?: string, roomNo?: string): string {
   if (!rawAddress || rawAddress.trim() === "") {
@@ -398,7 +399,7 @@ export default function ManageSubscriptionCanvas({
         {/* Top Action Buttons */}
         <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
           <Link
-            href="/seller/subscription/timings"
+            href={sellerRoute("/seller/subscription/timings")}
             style={{
               display: "inline-flex",
               alignItems: "center",
@@ -419,7 +420,7 @@ export default function ManageSubscriptionCanvas({
           </Link>
 
           <Link
-            href="/seller/subscription/add"
+            href={sellerRoute("/seller/subscription/add")}
             style={{
               display: "inline-flex",
               alignItems: "center",
@@ -682,7 +683,7 @@ export default function ManageSubscriptionCanvas({
             </button>
           ) : (
             <Link
-              href="/seller/subscription/add"
+              href={sellerRoute("/seller/subscription/add")}
               style={{
                 marginTop: "8px",
                 display: "inline-flex",
@@ -994,7 +995,7 @@ export default function ManageSubscriptionCanvas({
               {/* Action Buttons */}
               <div style={{ display: "flex", gap: "8px" }}>
                 <Link
-                  href={`/seller/subscription/edit?id=${plan.id}`}
+                  href={sellerRoute(`/seller/subscription/edit?id=${plan.id}`)}
                   style={{
                     flex: 1,
                     display: "inline-flex",
@@ -1119,7 +1120,7 @@ export default function ManageSubscriptionCanvas({
           </div>
 
           <Link
-            href="/seller/subscription/subscribers"
+            href={sellerRoute("/seller/subscription/subscribers")}
             style={{
               display: "inline-flex",
               alignItems: "center",

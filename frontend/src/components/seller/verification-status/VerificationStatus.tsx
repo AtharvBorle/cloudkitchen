@@ -8,6 +8,7 @@ import { useSellerProfile, updateCachedProfile } from "@/hooks/useSellerProfile"
 import { fetchApi } from "@/lib/fetch-api";
 import { performLogout } from "@/lib/logout";
 import styles from "./VerificationStatus.module.css";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export interface TimelineStep {
   id: string;
@@ -129,7 +130,7 @@ export const VerificationStatus: React.FC<VerificationStatusProps> = ({
   useEffect(() => {
     if (isApproved && seller.authStatus === "authenticated") {
       const timer = setTimeout(() => {
-        router.replace("/seller/dashboard");
+        router.replace(sellerRoute("/seller/dashboard"));
       }, 1000);
       return () => clearTimeout(timer);
     }
@@ -159,7 +160,7 @@ export const VerificationStatus: React.FC<VerificationStatusProps> = ({
           <p className={styles.authSubtitle}>
             Please log in to your partner account to view your application and verification status.
           </p>
-          <Link href="/seller/login?callbackUrl=/seller/verification-status" className={styles.loginBtn}>
+          <Link href={sellerRoute("/seller/login?callbackUrl=/seller/verification-status")} className={styles.loginBtn}>
             <span>Log In to Partner Console</span>
             <ArrowRight size={16} />
           </Link>
@@ -187,7 +188,7 @@ export const VerificationStatus: React.FC<VerificationStatusProps> = ({
           <p className={styles.noAppSubtitle}>
             You haven&apos;t submitted a partner registration application yet. Please complete the registration steps to onboard your kitchen or property.
           </p>
-          <Link href="/seller/registration" className={styles.startRegBtn}>
+          <Link href={sellerRoute("/seller/registration")} className={styles.startRegBtn}>
             <span>Start Registration</span>
             <ArrowRight size={16} />
           </Link>
@@ -231,7 +232,7 @@ export const VerificationStatus: React.FC<VerificationStatusProps> = ({
           <p className={styles.approvedText}>
             Your kitchen registration has been approved. Redirecting you to your seller operations dashboard...
           </p>
-          <Link href="/seller/dashboard" className={styles.approvedActionBtn}>
+          <Link href={sellerRoute("/seller/dashboard")} className={styles.approvedActionBtn}>
             <span>Open Seller Dashboard</span>
             <ArrowRight size={16} />
           </Link>
@@ -371,7 +372,7 @@ export const VerificationStatus: React.FC<VerificationStatusProps> = ({
           <div className={styles.revisionNoteBox}>
             {currentNote || "Please re-upload the requested documents to continue your onboarding."}
           </div>
-          <Link href="/seller/revision" className={styles.revisionActionBtn}>
+          <Link href={sellerRoute("/seller/revision")} className={styles.revisionActionBtn}>
             <span>Correct & Resubmit Documents</span>
             <ArrowRight size={16} />
           </Link>
@@ -397,7 +398,7 @@ export const VerificationStatus: React.FC<VerificationStatusProps> = ({
             </div>
           )}
           <div className={styles.rejectionActions}>
-            <Link href="/seller/support" className={styles.contactSupportBtn}>
+            <Link href={sellerRoute("/seller/support")} className={styles.contactSupportBtn}>
               Contact Support
             </Link>
             <button

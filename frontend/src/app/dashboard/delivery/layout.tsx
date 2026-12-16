@@ -3,19 +3,24 @@ import { fetchApi } from "@/lib/fetch-api";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, Bike, ClipboardList, User, Menu, X } from "lucide-react";
+import { LogOut, Bike, ClipboardList, User, Menu, X, FileText } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { performLogout } from "@/lib/logout";
+import { normalizePortalPathname, riderRoute } from "@/lib/portal-urls";
 
 export default function DeliveryLayout({ children }: { children: React.ReactNode }) {
     const { data: session, status } = useSession();
     const router = useRouter();
     const pathname = usePathname();
+    const [host, setHost] = useState("");
     const [isMobileOpen, setIsMobileOpen] = useState(false);
     const [isDesktopCollapsed, setIsDesktopCollapsed] = useState(false);
     const [isMobile, setIsMobile] = useState(false);
 
     useEffect(() => {
+        if (typeof window !== "undefined") {
+            setHost(window.location.host);
+        }
         const checkMobile = () => {
             setIsMobile(window.innerWidth < 768);
         };
@@ -32,9 +37,11 @@ export default function DeliveryLayout({ children }: { children: React.ReactNode
     useEffect(() => {
         if (status === "loading") return;
         if (!session || session.user.role !== "DELIVERY") {
-            router.push("/delivery");
+            router.push(riderRoute("/login"));
         }
     }, [session, status, router]);
+
+    const normPath = normalizePortalPathname(pathname, host);
 
     if (status === "loading" || !session || session.user.role !== "DELIVERY") {
         return (
@@ -117,7 +124,7 @@ export default function DeliveryLayout({ children }: { children: React.ReactNode
                 <nav style={{ flex: 1, padding: '20px' }}>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                         <Link
-                            href="/dashboard/delivery"
+                            href={riderRoute("/dashboard", host)}
                             onClick={() => isMobile && setIsMobileOpen(false)}
                             style={{
                                 display: 'flex',
@@ -127,14 +134,14 @@ export default function DeliveryLayout({ children }: { children: React.ReactNode
                                 borderRadius: '8px',
                                 color: 'white',
                                 textDecoration: 'none',
-                                backgroundColor: pathname === '/dashboard/delivery' ? '#2D3748' : 'transparent',
-                                fontWeight: pathname === '/dashboard/delivery' ? '600' : 'normal',
+                                backgroundColor: normPath === '/dashboard/delivery' ? '#2D3748' : 'transparent',
+                                fontWeight: normPath === '/dashboard/delivery' ? '600' : 'normal',
                             }}
                         >
-                            <ClipboardList size={20} color={pathname === '/dashboard/delivery' ? '#F16F68' : '#A0AEC0'} /> My Orders
+                            <ClipboardList size={20} color={normPath === '/dashboard/delivery' ? '#F16F68' : '#A0AEC0'} /> My Orders
                         </Link>
                         <Link
-                            href="/dashboard/delivery/profile"
+                            href={riderRoute("/profile", host)}
                             onClick={() => isMobile && setIsMobileOpen(false)}
                             style={{
                                 display: 'flex',
@@ -142,13 +149,30 @@ export default function DeliveryLayout({ children }: { children: React.ReactNode
                                 gap: '12px',
                                 padding: '12px 15px',
                                 borderRadius: '8px',
-                                color: pathname === '/dashboard/delivery/profile' ? 'white' : '#A0AEC0',
+                                color: normPath === '/dashboard/delivery/profile' ? 'white' : '#A0AEC0',
                                 textDecoration: 'none',
-                                backgroundColor: pathname === '/dashboard/delivery/profile' ? '#2D3748' : 'transparent',
-                                fontWeight: pathname === '/dashboard/delivery/profile' ? '600' : 'normal',
+                                backgroundColor: normPath === '/dashboard/delivery/profile' ? '#2D3748' : 'transparent',
+                                fontWeight: normPath === '/dashboard/delivery/profile' ? '600' : 'normal',
                             }}
                         >
-                            <User size={20} color={pathname === '/dashboard/delivery/profile' ? '#F16F68' : '#A0AEC0'} /> My Profile
+                            <User size={20} color={normPath === '/dashboard/delivery/profile' ? '#F16F68' : '#A0AEC0'} /> My Profile
+                        </Link>
+                        <Link
+                            href={riderRoute("/legal", host)}
+                            onClick={() => isMobile && setIsMobileOpen(false)}
+                            style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '12px',
+                                padding: '12px 15px',
+                                borderRadius: '8px',
+                                color: normPath.startsWith('/rider-legal') ? 'white' : '#A0AEC0',
+                                textDecoration: 'none',
+                                backgroundColor: normPath.startsWith('/rider-legal') ? '#2D3748' : 'transparent',
+                                fontWeight: normPath.startsWith('/rider-legal') ? '600' : 'normal',
+                            }}
+                        >
+                            <FileText size={20} color={normPath.startsWith('/rider-legal') ? '#F16F68' : '#A0AEC0'} /> Legal &amp; Policies
                         </Link>
                     </div>
                 </nav>

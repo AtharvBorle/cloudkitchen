@@ -9,6 +9,7 @@ import Link from "next/link";
 import { Lock, ArrowRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRoomModule } from "@/context/RoomModuleContext";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export default function ResponsiveRoomsPage() {
   const router = useRouter();
@@ -16,7 +17,7 @@ export default function ResponsiveRoomsPage() {
 
   useEffect(() => {
     if (!isRoomEnabled) {
-      router.replace("/seller/dashboard");
+      router.replace(sellerRoute("/seller/dashboard"));
     }
   }, [isRoomEnabled, router]);
   const [rooms, setRooms] = useState<any[]>([]);
@@ -142,7 +143,7 @@ export default function ResponsiveRoomsPage() {
           <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
             {propertyVerification === "APPROVED" ? (
               <Link
-                href="/seller/res/payment?category=PROPERTY"
+                href={sellerRoute("/seller/res/payment?category=PROPERTY")}
                 style={{
                   padding: "12px 16px",
                   backgroundColor: "#F97316",
@@ -189,7 +190,7 @@ export default function ResponsiveRoomsPage() {
               </button>
             )}
             <Link
-              href="/seller/res/dashboard"
+              href={sellerRoute("/seller/res/dashboard")}
               style={{
                 padding: "11px 16px",
                 backgroundColor: "#F1F5F9",
@@ -214,8 +215,8 @@ export default function ResponsiveRoomsPage() {
   return (
     <ResponsiveRoom
       rooms={mappedRooms}
-      onSelectRoom={(room) => router.push(`/seller/rooms/config?id=${encodeURIComponent(room.id)}`)}
-      onAddRoom={() => router.push("/seller/rooms/add")}
+      onSelectRoom={(room) => router.push(sellerRoute(`/seller/rooms/config?id=${encodeURIComponent(room.id)}`))}
+      onAddRoom={() => router.push(sellerRoute("/seller/rooms/add"))}
       onToggleAvailability={handleToggleAvailability}
     />
   );

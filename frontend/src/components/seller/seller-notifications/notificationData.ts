@@ -1,3 +1,4 @@
+import { sellerRoute } from "@/lib/portal-urls";
 export type NotificationCategory =
   | "all"
   | "orders"
@@ -132,7 +133,7 @@ export function createSampleAlert(category: NotificationCategory): SellerNotific
         isRead: false,
         severity: "success",
         actionLabel: "View Order",
-        actionHref: `/seller/orders/details?orderId=${ordNum}`,
+        actionHref: sellerRoute(`/seller/orders/details?orderId=${ordNum}`),
       };
     }
     case "stock": {
@@ -150,7 +151,7 @@ export function createSampleAlert(category: NotificationCategory): SellerNotific
         isRead: false,
         severity: "warning",
         actionLabel: "Restock Item",
-        actionHref: "/seller/menu",
+        actionHref: sellerRoute("/seller/menu"),
       };
     }
     case "delivery": {
@@ -168,7 +169,7 @@ export function createSampleAlert(category: NotificationCategory): SellerNotific
         isRead: false,
         severity: "info",
         actionLabel: "Track Dispatch",
-        actionHref: "/seller/orders",
+        actionHref: sellerRoute("/seller/orders"),
       };
     }
     case "bookings": {
@@ -186,7 +187,7 @@ export function createSampleAlert(category: NotificationCategory): SellerNotific
         isRead: false,
         severity: "info",
         actionLabel: "View Reservation",
-        actionHref: "/seller/booking",
+        actionHref: sellerRoute("/seller/booking"),
       };
     }
     case "reviews": {
@@ -202,7 +203,7 @@ export function createSampleAlert(category: NotificationCategory): SellerNotific
         isRead: false,
         severity: "success",
         actionLabel: "View Review",
-        actionHref: "/seller/reviews",
+        actionHref: sellerRoute("/seller/reviews"),
       };
     }
     case "timings": {
@@ -218,7 +219,7 @@ export function createSampleAlert(category: NotificationCategory): SellerNotific
         isRead: false,
         severity: "warning",
         actionLabel: "View Schedule",
-        actionHref: "/seller/settings",
+        actionHref: sellerRoute("/seller/settings"),
       };
     }
     default: {
@@ -233,7 +234,7 @@ export function createSampleAlert(category: NotificationCategory): SellerNotific
         isRead: false,
         severity: "info",
         actionLabel: "View Details",
-        actionHref: "/seller/dashboard",
+        actionHref: sellerRoute("/seller/dashboard"),
       };
     }
   }

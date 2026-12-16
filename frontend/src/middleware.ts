@@ -1,6 +1,16 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { decode } from "@auth/core/jwt";
+import {
+  getPortalFromHost,
+  getPortalOrigin,
+  getProtocolForHost,
+  supportsSubdomains,
+  toCleanSellerSubpath,
+  toCleanRiderSubpath,
+  SELLER_LEGAL_SLUGS,
+  RIDER_LEGAL_SLUGS,
+} from "@/lib/portal-urls";
 
 // ──────────────────────────────────────────────
 // Helper: Decrypt the NextAuth v5 JWE session token to extract user role
@@ -36,16 +46,12 @@ async function getSessionRole(request: NextRequest): Promise<string | null> {
       return decoded.role;
     }
   } catch (err) {
-    // Token is invalid or expired — treat as unauthenticated
     console.warn("Middleware JWT decode failed:", err);
   }
 
   return null;
 }
 
-// ──────────────────────────────────────────────
-// Helper: Get the dashboard URL for a given role
-// ──────────────────────────────────────────────
 function getDashboardForRole(role: string): string {
   switch (role.toUpperCase()) {
     case "SELLER":
@@ -65,6 +71,34 @@ function getDashboardForRole(role: string): string {
   }
 }
 
+function isPublicSellerInternalPath(internalPath: string): boolean {
+  return (
+    internalPath === "/seller" ||
+    internalPath === "/seller/login" ||
+    internalPath === "/seller/res/login" ||
+    internalPath.startsWith("/seller/login/") ||
+    internalPath.startsWith("/seller/res/login/") ||
+    internalPath === "/auth/login/seller" ||
+    internalPath.startsWith("/seller/registration") ||
+    internalPath.startsWith("/seller/account-information") ||
+    internalPath.startsWith("/seller/business-information") ||
+    internalPath.startsWith("/seller/confirm-information") ||
+    internalPath.startsWith("/seller/confirm-registration") ||
+    internalPath.startsWith("/seller/legal-documents") ||
+    internalPath.startsWith("/seller/legal-information") ||
+    internalPath.startsWith("/seller/media-gallery") ||
+    internalPath.startsWith("/seller/media-information") ||
+    internalPath.startsWith("/seller/verification") ||
+    internalPath.startsWith("/seller/verification-status") ||
+    internalPath.startsWith("/seller/reapply") ||
+    internalPath.startsWith("/seller/faq") ||
+    internalPath.startsWith("/seller/res/faq") ||
+    internalPath.startsWith("/seller/tc") ||
+    internalPath.startsWith("/seller/res/tc") ||
+    internalPath.startsWith("/seller/legal")
+  );
+}
+
 // ──────────────────────────────────────────────
 // Middleware
 // ──────────────────────────────────────────────
@@ -76,10 +110,48 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith("/_next") ||
     pathname.startsWith("/api") ||
     pathname.startsWith("/static") ||
+    pathname.startsWith("/uploads") ||
     pathname.includes(".")
   ) {
     return NextResponse.next();
   }
+
+  // Extract public host & protocol (handles reverse proxies like Nginx cleanly)
+  const rawHostHeader =
+    request.headers.get("x-forwarded-host") ||
+    request.headers.get("host") ||
+    request.nextUrl.host ||
+    "";
+  const singleHost = rawHostHeader.split(",")[0].trim();
+  const proto = getProtocolForHost(
+    singleHost,
+    request.headers.get("x-forwarded-proto")
+  );
+  const publicOrigin = singleHost ? `${proto}://${singleHost}` : request.nextUrl.origin;
+
+  const buildPublicUrl = (pathAndSearch: string, origin = publicOrigin) =>
+    new URL(pathAndSearch, origin);
+
+  const buildRewriteUrl = (pathAndSearch: string) => {
+    const rewriteUrl = request.nextUrl.clone();
+    const qIdx = pathAndSearch.indexOf("?");
+    if (qIdx === -1) {
+      rewriteUrl.pathname = pathAndSearch || "/";
+      rewriteUrl.search = "";
+    } else {
+      rewriteUrl.pathname = pathAndSearch.slice(0, qIdx) || "/";
+      rewriteUrl.search = pathAndSearch.slice(qIdx);
+    }
+    return rewriteUrl;
+  };
+
+  const isRscOrPrefetch =
+    request.headers.has("rsc") ||
+    request.headers.has("next-router-prefetch") ||
+    request.nextUrl.searchParams.has("_rsc");
+  const isTopLevelGet = request.method === "GET" && !isRscOrPrefetch;
+
+  const portal = getPortalFromHost(singleHost);
 
   // 2. Extract session token and decode role
   const sessionToken =
@@ -89,22 +161,278 @@ export async function middleware(request: NextRequest) {
     request.cookies.get("__Secure-authjs.session-token")?.value;
 
   const isAuthenticated = Boolean(sessionToken && sessionToken.trim() !== "");
-
-  // Decode role from JWT (only if authenticated)
   let userRole: string | null = null;
   if (isAuthenticated) {
     userRole = await getSessionRole(request);
   }
 
+  const hasTokenParam = Boolean(request.nextUrl.searchParams.get("token"));
+
+  // =========================================================================
+  // PORTAL 1: SELLER SUBDOMAIN (seller.neocloudbites.com, seller.localhost)
+  // =========================================================================
+  if (portal === "seller") {
+    // Shared auth forgot/reset password routes on seller subdomain
+    if (
+      pathname === "/forgot-password" ||
+      pathname === "/auth/forgot-password" ||
+      pathname === "/auth/forget-password"
+    ) {
+      if (pathname === "/forgot-password") {
+        const target = buildRewriteUrl(`/auth/forgot-password${search || "?type=seller"}`);
+        if (!target.searchParams.has("type")) {
+          target.searchParams.set("type", "seller");
+        }
+        return NextResponse.rewrite(target);
+      }
+      return NextResponse.next();
+    }
+
+    // Legal pages on seller subdomain (always public)
+    const cleanSlug = pathname.replace(/^\/+|\/+$/g, "").toLowerCase();
+    if (SELLER_LEGAL_SLUGS.has(cleanSlug)) {
+      const targetInternal =
+        cleanSlug === "legal" || cleanSlug === "policies"
+          ? "/seller/legal"
+          : `/seller/legal/${cleanSlug}`;
+      return NextResponse.rewrite(buildRewriteUrl(`${targetInternal}${search}`));
+    }
+    if (pathname === "/faq" || pathname === "/res/faq") {
+      return NextResponse.rewrite(buildRewriteUrl(`/seller${pathname}${search}`));
+    }
+    if (pathname === "/res/tc") {
+      return NextResponse.rewrite(buildRewriteUrl(`/seller/res/tc${search}`));
+    }
+
+    // Strip redundant /seller prefix on top-level GETs for clean URLs (seller.neocloudbites.com/orders)
+    if (
+      isTopLevelGet &&
+      (pathname === "/seller" ||
+        pathname.startsWith("/seller/") ||
+        pathname === "/seller-onboarding" ||
+        pathname === "/auth/login/seller" ||
+        pathname === "/dashboard/seller" ||
+        pathname.startsWith("/dashboard/seller/"))
+    ) {
+      // Allow /seller/tc -> /termsandcondition, /seller/legal -> /legal, etc.
+      const cleaned = toCleanSellerSubpath(pathname);
+      return NextResponse.redirect(buildPublicUrl(`${cleaned}${search}`));
+    }
+
+    // Map incoming clean seller path -> internal Next.js App Router path (/seller/...)
+    let internalPath = pathname;
+    if (pathname === "/") {
+      internalPath = "/seller";
+    } else if (pathname === "/login") {
+      internalPath = "/seller/login";
+    } else if (pathname === "/res/login") {
+      internalPath = "/seller/res/login";
+    } else if (!pathname.startsWith("/seller") && !pathname.startsWith("/auth")) {
+      internalPath = `/seller${pathname}`;
+    }
+
+    const isSellerLogin =
+      pathname === "/" ||
+      pathname === "/login" ||
+      pathname === "/res/login" ||
+      internalPath === "/seller/login" ||
+      internalPath === "/seller/res/login";
+
+    const isPublic = isPublicSellerInternalPath(internalPath);
+
+    // Authenticated Seller on login/root -> redirect straight to clean dashboard URL
+    if (isAuthenticated && userRole?.toUpperCase() === "SELLER" && isSellerLogin) {
+      const dashTarget = pathname === "/res/login" ? "/res/dashboard" : "/dashboard";
+      return NextResponse.redirect(buildPublicUrl(`${dashTarget}${search}`));
+    }
+
+    // Protected seller routes
+    if (!isPublic) {
+      if (!isAuthenticated && !hasTokenParam) {
+        const callbackUrl = encodeURIComponent(pathname + search);
+        return NextResponse.redirect(buildPublicUrl(`/login?callbackUrl=${callbackUrl}`));
+      }
+
+      if (isAuthenticated && userRole && userRole.toUpperCase() !== "SELLER") {
+        const role = userRole.toUpperCase();
+        if (role === "DELIVERY") {
+          const riderOrigin = getPortalOrigin("rider", singleHost, proto);
+          return NextResponse.redirect(buildPublicUrl("/dashboard", riderOrigin));
+        }
+        const customerOrigin = getPortalOrigin("customer", singleHost, proto);
+        return NextResponse.redirect(buildPublicUrl(getDashboardForRole(role), customerOrigin));
+      }
+    }
+
+    return NextResponse.rewrite(buildRewriteUrl(`${internalPath}${search}`));
+  }
+
+  // =========================================================================
+  // PORTAL 2: RIDER SUBDOMAIN (rider.neocloudbites.com, rider.localhost)
+  // =========================================================================
+  if (portal === "rider") {
+    // Forgot password on rider subdomain
+    if (
+      pathname === "/forgot-password" ||
+      pathname === "/auth/forgot-password" ||
+      pathname === "/auth/forget-password"
+    ) {
+      if (pathname === "/forgot-password") {
+        const target = buildRewriteUrl(`/auth/forgot-password${search || "?type=delivery"}`);
+        if (!target.searchParams.has("type")) {
+          target.searchParams.set("type", "delivery");
+        }
+        return NextResponse.rewrite(target);
+      }
+      return NextResponse.next();
+    }
+
+    // Legal pages on rider subdomain (always public)
+    const cleanSlug = pathname.replace(/^\/+|\/+$/g, "").toLowerCase();
+    if (RIDER_LEGAL_SLUGS.has(cleanSlug)) {
+      const targetInternal =
+        cleanSlug === "legal" || cleanSlug === "policies"
+          ? "/rider-legal"
+          : `/rider-legal/${cleanSlug}`;
+      return NextResponse.rewrite(buildRewriteUrl(`${targetInternal}${search}`));
+    }
+
+    // Clean URL redirects for legacy rider paths on top-level GET
+    if (
+      isTopLevelGet &&
+      (pathname === "/delivery" ||
+        pathname === "/auth/login/delivery" ||
+        pathname === "/dashboard/delivery" ||
+        pathname.startsWith("/dashboard/delivery/") ||
+        pathname === "/rider-legal" ||
+        pathname.startsWith("/rider-legal/"))
+    ) {
+      const cleaned = toCleanRiderSubpath(pathname);
+      return NextResponse.redirect(buildPublicUrl(`${cleaned}${search}`));
+    }
+
+    // Root / and /login handling
+    if (pathname === "/" || pathname === "/login") {
+      if (isAuthenticated && userRole?.toUpperCase() === "DELIVERY") {
+        return NextResponse.redirect(buildPublicUrl(`/dashboard${search}`));
+      }
+      if (pathname === "/") {
+        return NextResponse.rewrite(buildRewriteUrl(`/auth/login/delivery${search}`));
+      }
+      return NextResponse.rewrite(buildRewriteUrl(`/auth/login/delivery${search}`));
+    }
+
+    // Protected Rider Dashboard & Profile
+    let internalPath: string | null = null;
+    if (pathname === "/dashboard" || pathname === "/dashboard/delivery") {
+      internalPath = "/dashboard/delivery";
+    } else if (pathname === "/profile" || pathname === "/dashboard/delivery/profile") {
+      internalPath = "/dashboard/delivery/profile";
+    } else if (pathname === "/delivery" || pathname === "/auth/login/delivery") {
+      internalPath = "/auth/login/delivery";
+    } else if (pathname.startsWith("/rider-legal")) {
+      internalPath = pathname;
+    }
+
+    if (!internalPath) {
+      // Unrecognized customer/seller route on rider subdomain -> bounce to dashboard or login
+      return NextResponse.redirect(
+        buildPublicUrl(isAuthenticated && userRole?.toUpperCase() === "DELIVERY" ? "/dashboard" : "/login")
+      );
+    }
+
+    const isProtectedRider =
+      internalPath === "/dashboard/delivery" ||
+      internalPath.startsWith("/dashboard/delivery/");
+
+    if (isProtectedRider) {
+      if (!isAuthenticated) {
+        const callbackUrl = encodeURIComponent(pathname + search);
+        return NextResponse.redirect(buildPublicUrl(`/login?callbackUrl=${callbackUrl}`));
+      }
+      if (userRole && userRole.toUpperCase() !== "DELIVERY") {
+        const role = userRole.toUpperCase();
+        if (role === "SELLER") {
+          const sellerOrigin = getPortalOrigin("seller", singleHost, proto);
+          return NextResponse.redirect(buildPublicUrl("/dashboard", sellerOrigin));
+        }
+        const customerOrigin = getPortalOrigin("customer", singleHost, proto);
+        return NextResponse.redirect(buildPublicUrl(getDashboardForRole(role), customerOrigin));
+      }
+    }
+
+    return NextResponse.rewrite(buildRewriteUrl(`${internalPath}${search}`));
+  }
+
+  // =========================================================================
+  // PORTAL 3: CUSTOMER / MAIN DOMAIN (neocloudbites.com, dev.neocloudbites.com, localhost)
+  // =========================================================================
+
+  // Redirect seller & rider routes from main domain to their dedicated subdomains (when host supports subdomains)
+  if (supportsSubdomains(singleHost)) {
+    const isSellerPortalRequest =
+      pathname === "/seller" ||
+      pathname.startsWith("/seller/") ||
+      pathname === "/seller-onboarding" ||
+      pathname.startsWith("/seller-onboarding/") ||
+      pathname === "/auth/login/seller" ||
+      pathname === "/dashboard/seller" ||
+      pathname.startsWith("/dashboard/seller/");
+
+    if (isSellerPortalRequest) {
+      const sellerOrigin = getPortalOrigin("seller", singleHost, proto);
+      const targetPath = toCleanSellerSubpath(pathname);
+      return NextResponse.redirect(buildPublicUrl(`${targetPath}${search}`, sellerOrigin));
+    }
+
+    const isRiderPortalRequest =
+      pathname === "/delivery" ||
+      pathname.startsWith("/delivery/") ||
+      pathname === "/dashboard/delivery" ||
+      pathname.startsWith("/dashboard/delivery/") ||
+      pathname === "/auth/login/delivery" ||
+      pathname === "/rider-legal" ||
+      pathname.startsWith("/rider-legal/");
+
+    if (isRiderPortalRequest) {
+      const riderOrigin = getPortalOrigin("rider", singleHost, proto);
+      const targetPath = toCleanRiderSubpath(pathname);
+      return NextResponse.redirect(buildPublicUrl(`${targetPath}${search}`, riderOrigin));
+    }
+  }
+
+  // Customer Legal slug aliases (/tc -> /termsandcondition, /privacy-policy -> /privacypolicy)
+  if (pathname === "/tc" || pathname === "/terms-and-conditions") {
+    return NextResponse.redirect(buildPublicUrl(`/termsandcondition${search}`));
+  }
+  if (pathname === "/privacy-policy") {
+    return NextResponse.redirect(buildPublicUrl(`/privacypolicy${search}`));
+  }
+
   // ──────────────────────────────────────────
-  // 3. LEGAL / TRULY PUBLIC PAGES — accessible to ALL roles (even non-USER)
+  // LEGAL / TRULY PUBLIC PAGES — accessible to ALL roles (even non-USER)
   // ──────────────────────────────────────────
+  const cleanCustomerSlug = pathname.replace(/^\/+|\/+$/g, "").toLowerCase();
   const isLegalPage =
     pathname === "/support" ||
+    pathname.startsWith("/support/") ||
     pathname === "/terms" ||
+    pathname === "/termsandcondition" ||
     pathname === "/privacy" ||
-    pathname === "/about" ||
+    pathname === "/privacypolicy" ||
+    pathname === "/cancellation-refund-policy" ||
+    pathname === "/delivery-policy" ||
+    pathname === "/food-safety" ||
+    pathname === "/cod-policy" ||
+    pathname === "/account-deletion" ||
+    pathname === "/contact-grievance" ||
     pathname === "/contact" ||
+    pathname === "/intellectual-property" ||
+    pathname === "/about" ||
+    pathname === "/cookie-policy" ||
+    pathname === "/legal" ||
+    pathname.startsWith("/legal/") ||
+    cleanCustomerSlug === "policies" ||
     pathname === "/track" ||
     pathname.startsWith("/track/") ||
     pathname === "/order-confirmation" ||
@@ -113,12 +441,12 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith("/auth/forget-password");
 
   // ──────────────────────────────────────────
-  // 3b. USER-FACING CONSUMER PAGES — only for USER role & unauthenticated visitors
-  //     Authenticated non-USER roles get redirected to their dashboard
+  // USER-FACING CONSUMER PAGES — only for USER role & unauthenticated visitors
   // ──────────────────────────────────────────
   const isUserFacingPage =
     pathname === "/" ||
     pathname.startsWith("/explore") ||
+    pathname.startsWith("/food-explore") ||
     pathname.startsWith("/restaurant") ||
     pathname.startsWith("/room-booking") ||
     pathname === "/cart" ||
@@ -128,18 +456,23 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith("/settings") ||
     pathname.startsWith("/shop/");
 
-  // If authenticated non-USER role tries to access user-facing consumer pages → redirect
   if (isAuthenticated && userRole && !isLegalPage && isUserFacingPage) {
     const role = userRole.toUpperCase();
     if (role !== "USER") {
-      return NextResponse.redirect(
-        new URL(getDashboardForRole(role), request.url)
-      );
+      if (role === "SELLER" && supportsSubdomains(singleHost)) {
+        const sellerOrigin = getPortalOrigin("seller", singleHost, proto);
+        return NextResponse.redirect(buildPublicUrl("/dashboard", sellerOrigin));
+      }
+      if (role === "DELIVERY" && supportsSubdomains(singleHost)) {
+        const riderOrigin = getPortalOrigin("rider", singleHost, proto);
+        return NextResponse.redirect(buildPublicUrl("/dashboard", riderOrigin));
+      }
+      return NextResponse.redirect(buildPublicUrl(getDashboardForRole(role)));
     }
   }
 
   // ──────────────────────────────────────────
-  // 4. LOGIN PAGE GUARDS — allow users to access login pages directly to sign in or switch accounts
+  // LOGIN PAGE GUARDS
   // ──────────────────────────────────────────
   const isUserLoginPage =
     pathname === "/login" ||
@@ -167,52 +500,27 @@ export async function middleware(request: NextRequest) {
   if (isAuthenticated && userRole) {
     const role = userRole.toUpperCase();
     if (role === "USER" && isUserLoginPage) {
-      return NextResponse.redirect(new URL("/", request.url));
+      return NextResponse.redirect(buildPublicUrl("/"));
     }
     if (
       (role === "ADMIN" || role === "SUPERADMIN" || role === "AGENT" || role === "SUPPORT") &&
       isAdminLoginPage
     ) {
-      return NextResponse.redirect(new URL(getDashboardForRole(role), request.url));
+      return NextResponse.redirect(buildPublicUrl(getDashboardForRole(role)));
     }
     if (role === "DELIVERY" && isDeliveryLoginPage) {
-      return NextResponse.redirect(new URL("/dashboard/delivery", request.url));
+      return NextResponse.redirect(buildPublicUrl("/dashboard/delivery"));
     }
     if (role === "SELLER" && isSellerLoginPage) {
-      return NextResponse.redirect(new URL("/seller/dashboard", request.url));
+      return NextResponse.redirect(buildPublicUrl("/seller/dashboard"));
     }
   }
 
   // ──────────────────────────────────────────
-  // 5. Define public seller onboarding pages (accessible without login)
+  // NON-SUBDOMAIN FALLBACK ROLE-BASED ROUTE CLASSIFICATION (IP / preview deployments)
   // ──────────────────────────────────────────
-  const isPublicSellerPath =
-    pathname === "/seller/login" ||
-    pathname === "/seller/res/login" ||
-    pathname.startsWith("/seller/login") ||
-    pathname.startsWith("/seller/res/login") ||
-    pathname === "/auth/login/seller" ||
-    pathname.startsWith("/seller/registration") ||
-    pathname.startsWith("/seller/account-information") ||
-    pathname.startsWith("/seller/business-information") ||
-    pathname.startsWith("/seller/confirm-information") ||
-    pathname.startsWith("/seller/confirm-registration") ||
-    pathname.startsWith("/seller/legal-documents") ||
-    pathname.startsWith("/seller/legal-information") ||
-    pathname.startsWith("/seller/media-gallery") ||
-    pathname.startsWith("/seller/media-information") ||
-    pathname.startsWith("/seller/verification") ||
-    pathname.startsWith("/seller/verification-status") ||
-    pathname.startsWith("/seller/faq") ||
-    pathname.startsWith("/seller/res/faq") ||
-    pathname.startsWith("/seller/tc") ||
-    pathname.startsWith("/seller/res/tc");
+  const isPublicSellerPath = isPublicSellerInternalPath(pathname);
 
-  // ──────────────────────────────────────────
-  // 6. ROLE-BASED ROUTE CLASSIFICATION
-  // ──────────────────────────────────────────
-
-  // Seller routes (protected)
   const isSellerRoute =
     (pathname === "/seller" ||
       pathname.startsWith("/seller/") ||
@@ -220,7 +528,6 @@ export async function middleware(request: NextRequest) {
       pathname.startsWith("/dashboard/seller/")) &&
     !isPublicSellerPath;
 
-  // Admin routes (protected)
   const isPublicAdminPath =
     pathname === "/admin" ||
     pathname === "/auth/login/admin" ||
@@ -237,11 +544,12 @@ export async function middleware(request: NextRequest) {
       pathname.startsWith("/dashboard/support/")) &&
     !isPublicAdminPath;
 
-  // Delivery routes (protected)
   const isPublicDeliveryPath =
     pathname === "/delivery" ||
     pathname === "/auth/login/delivery" ||
-    pathname === "/delivery-addresses-desktop";
+    pathname === "/delivery-addresses-desktop" ||
+    pathname === "/rider-legal" ||
+    pathname.startsWith("/rider-legal/");
 
   const isDeliveryRoute =
     (pathname === "/delivery" ||
@@ -250,7 +558,6 @@ export async function middleware(request: NextRequest) {
       pathname.startsWith("/dashboard/delivery/")) &&
     !isPublicDeliveryPath;
 
-  // User-only protected routes (checkout, orders, dashboard, etc.)
   const isUserCheckoutRoute =
     pathname === "/checkout" ||
     pathname === "/user/checkout" ||
@@ -278,74 +585,62 @@ export async function middleware(request: NextRequest) {
 
   const isUserProtectedRoute = isUserCheckoutRoute || isUserAccountRoute;
 
-  // ──────────────────────────────────────────
-  // 7. UNAUTHENTICATED ACCESS — redirect to login
-  // ──────────────────────────────────────────
   if (!isAuthenticated) {
-    // If accessing an order route with an orderId query param, redirect guest seamlessly to public /track
-    if ((pathname === "/my-orders" || pathname === "/orders-desktop" || pathname === "/track-order") && request.nextUrl.searchParams.has("orderId")) {
+    if (
+      (pathname === "/my-orders" || pathname === "/orders-desktop" || pathname === "/track-order") &&
+      request.nextUrl.searchParams.has("orderId")
+    ) {
       const orderId = request.nextUrl.searchParams.get("orderId");
       return NextResponse.redirect(
-        new URL(`/track?orderId=${encodeURIComponent(orderId || "")}`, request.url)
+        buildPublicUrl(`/track?orderId=${encodeURIComponent(orderId || "")}`)
       );
     }
 
-    const hasTokenParam = Boolean(request.nextUrl.searchParams.get("token"));
     if (isSellerRoute && hasTokenParam) {
       return NextResponse.next();
     }
     if (isSellerRoute) {
       const callbackUrl = encodeURIComponent(pathname + search);
       return NextResponse.redirect(
-        new URL(`/seller/login?callbackUrl=${callbackUrl}`, request.url)
+        buildPublicUrl(`/seller/login?callbackUrl=${callbackUrl}`)
       );
     }
     if (isAdminRoute) {
       const callbackUrl = encodeURIComponent(pathname + search);
       return NextResponse.redirect(
-        new URL(`/auth/login/admin?callbackUrl=${callbackUrl}`, request.url)
+        buildPublicUrl(`/auth/login/admin?callbackUrl=${callbackUrl}`)
       );
     }
     if (isDeliveryRoute) {
       const callbackUrl = encodeURIComponent(pathname + search);
       return NextResponse.redirect(
-        new URL(`/auth/login/delivery?callbackUrl=${callbackUrl}`, request.url)
+        buildPublicUrl(`/auth/login/delivery?callbackUrl=${callbackUrl}`)
       );
     }
     if (isUserProtectedRoute) {
       const callbackUrl = encodeURIComponent(pathname + search);
       return NextResponse.redirect(
-        new URL(`/login?callbackUrl=${callbackUrl}`, request.url)
+        buildPublicUrl(`/login?callbackUrl=${callbackUrl}`)
       );
     }
-    // Public page or unprotected route — allow
     return NextResponse.next();
   }
 
-  // ──────────────────────────────────────────
-  // 8. AUTHENTICATED — ROLE ENFORCEMENT
-  //    Redirect users to their own dashboard if accessing wrong role's routes
-  // ──────────────────────────────────────────
   if (userRole) {
     const role = userRole.toUpperCase();
 
-    // Seller accessing non-seller protected routes → redirect to seller dashboard
     if (role === "SELLER") {
       if (isAdminRoute || isDeliveryRoute || isUserProtectedRoute) {
-        return NextResponse.redirect(
-          new URL("/seller/dashboard", request.url)
-        );
+        return NextResponse.redirect(buildPublicUrl("/seller/dashboard"));
       }
     }
 
-    // User accessing non-user protected routes → redirect to home
     if (role === "USER") {
       if (isSellerRoute || isAdminRoute || isDeliveryRoute) {
-        return NextResponse.redirect(new URL("/", request.url));
+        return NextResponse.redirect(buildPublicUrl("/"));
       }
     }
 
-    // Admin/Agent/Superadmin/Support accessing other dashboards → redirect to admin
     if (
       role === "AGENT" ||
       role === "ADMIN" ||
@@ -353,38 +648,22 @@ export async function middleware(request: NextRequest) {
       role === "SUPPORT"
     ) {
       if (isSellerRoute || isDeliveryRoute || isUserProtectedRoute) {
-        return NextResponse.redirect(
-          new URL(getDashboardForRole(role), request.url)
-        );
+        return NextResponse.redirect(buildPublicUrl(getDashboardForRole(role)));
       }
     }
 
-    // Delivery accessing other dashboards → redirect to delivery dashboard
     if (role === "DELIVERY") {
       if (isSellerRoute || isAdminRoute || isUserProtectedRoute) {
-        return NextResponse.redirect(
-          new URL("/dashboard/delivery", request.url)
-        );
+        return NextResponse.redirect(buildPublicUrl("/dashboard/delivery"));
       }
     }
   }
 
-  // ──────────────────────────────────────────
-  // 9. Allow everything else (public pages, correctly-roled access)
-  // ──────────────────────────────────────────
   return NextResponse.next();
 }
 
 export const config = {
   matcher: [
-    /*
-     * Match all request paths except for:
-     * - api (API routes)
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     * - images/fonts/assets
-     */
     "/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff|woff2|ttf|ico)$).*)",
   ],
 };

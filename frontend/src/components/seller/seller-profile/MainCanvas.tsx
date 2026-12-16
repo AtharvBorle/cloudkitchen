@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
 import SellerMapPicker from "@/components/seller/seller-registration/business-information/SellerMapPicker";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export interface SellerProfileData {
   ownerName: string;
@@ -804,7 +805,7 @@ export default function MainCanvas({
                   <button
                     type="button"
                     onClick={() => {
-                      window.location.href = "/seller/payment?category=FOOD";
+                      window.location.href = sellerRoute("/seller/payment?category=FOOD");
                     }}
                     style={{
                       width: "100%",
@@ -845,7 +846,7 @@ export default function MainCanvas({
                     type="button"
                     onClick={() => {
                       if (isFoodVerified) {
-                        window.location.href = "/seller/payment?category=FOOD";
+                        window.location.href = sellerRoute("/seller/payment?category=FOOD");
                       } else {
                         window.dispatchEvent(new CustomEvent("open-category-upgrade", { detail: { category: "FOOD" } }));
                       }
@@ -972,7 +973,7 @@ export default function MainCanvas({
                   <button
                     type="button"
                     onClick={() => {
-                      window.location.href = "/seller/payment?category=PROPERTY";
+                      window.location.href = sellerRoute("/seller/payment?category=PROPERTY");
                     }}
                     style={{
                       width: "100%",
@@ -1013,7 +1014,7 @@ export default function MainCanvas({
                     type="button"
                     onClick={() => {
                       if (isPropertyVerified) {
-                        window.location.href = "/seller/payment?category=PROPERTY";
+                        window.location.href = sellerRoute("/seller/payment?category=PROPERTY");
                       } else {
                         window.dispatchEvent(new CustomEvent("open-category-upgrade", { detail: { category: "PROPERTY" } }));
                       }

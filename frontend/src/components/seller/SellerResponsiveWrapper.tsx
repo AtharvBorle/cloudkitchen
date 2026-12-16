@@ -3,6 +3,7 @@
 import React, { ReactNode, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { fetchApi } from "@/lib/fetch-api";
+import { normalizePortalPathname, sellerRoute, SELLER_LEGAL_SLUGS } from "@/lib/portal-urls";
 import styles from "./SellerResponsiveWrapper.module.css";
 
 export interface SellerResponsiveWrapperProps {
@@ -19,42 +20,47 @@ export default function SellerResponsiveWrapper({
   const [isBlocked, setIsBlocked] = useState(false);
 
   useEffect(() => {
+    const host = typeof window !== "undefined" ? window.location.host : "";
+    const normPath = normalizePortalPathname(pathname, host);
+    const cleanSlug = (pathname || "").replace(/^\/+|\/+$/g, "").toLowerCase();
+
     // Routes that are ALWAYS permitted even when onboarding readiness is incomplete
     const isExempt =
-      !pathname ||
-      pathname === "/seller/settings" ||
-      pathname.startsWith("/seller/settings") ||
-      pathname.startsWith("/seller/res/settings") ||
-      pathname === "/seller/profile" ||
-      pathname.startsWith("/seller/profile") ||
-      pathname.startsWith("/seller/res/profile") ||
-      pathname === "/seller/readiness" ||
-      pathname === "/seller/menu/item" ||
-      pathname.startsWith("/seller/menu/item") ||
-      pathname.startsWith("/seller/res/menu/item") ||
-      pathname === "/seller/edit-menu" ||
-      pathname.startsWith("/seller/edit-menu") ||
-      pathname.startsWith("/seller/res/menu") ||
-      pathname === "/seller/login" ||
-      pathname.startsWith("/seller/res/login") ||
-      pathname === "/seller" ||
-      pathname.startsWith("/seller/registration") ||
-      pathname.startsWith("/seller/confirm") ||
-      pathname.startsWith("/seller/account") ||
-      pathname.startsWith("/seller/business") ||
-      pathname.startsWith("/seller/legal") ||
-      pathname.startsWith("/seller/media") ||
-      pathname.startsWith("/seller/verification") ||
-      pathname === "/seller/revision" ||
-      pathname.startsWith("/seller/revision") ||
-      pathname === "/seller/register" ||
-      pathname.startsWith("/seller/register") ||
-      pathname === "/seller/reapply" ||
-      pathname.startsWith("/seller/reapply") ||
-      pathname.startsWith("/seller/faq") ||
-      pathname.startsWith("/seller/res/faq") ||
-      pathname.startsWith("/seller/tc") ||
-      pathname.startsWith("/seller/res/tc");
+      !normPath ||
+      SELLER_LEGAL_SLUGS.has(cleanSlug) ||
+      normPath === "/seller/settings" ||
+      normPath.startsWith("/seller/settings") ||
+      normPath.startsWith("/seller/res/settings") ||
+      normPath === "/seller/profile" ||
+      normPath.startsWith("/seller/profile") ||
+      normPath.startsWith("/seller/res/profile") ||
+      normPath === "/seller/readiness" ||
+      normPath === "/seller/menu/item" ||
+      normPath.startsWith("/seller/menu/item") ||
+      normPath.startsWith("/seller/res/menu/item") ||
+      normPath === "/seller/edit-menu" ||
+      normPath.startsWith("/seller/edit-menu") ||
+      normPath.startsWith("/seller/res/menu") ||
+      normPath === "/seller/login" ||
+      normPath.startsWith("/seller/res/login") ||
+      normPath === "/seller" ||
+      normPath.startsWith("/seller/registration") ||
+      normPath.startsWith("/seller/confirm") ||
+      normPath.startsWith("/seller/account") ||
+      normPath.startsWith("/seller/business") ||
+      normPath.startsWith("/seller/legal") ||
+      normPath.startsWith("/seller/media") ||
+      normPath.startsWith("/seller/verification") ||
+      normPath === "/seller/revision" ||
+      normPath.startsWith("/seller/revision") ||
+      normPath === "/seller/register" ||
+      normPath.startsWith("/seller/register") ||
+      normPath === "/seller/reapply" ||
+      normPath.startsWith("/seller/reapply") ||
+      normPath.startsWith("/seller/faq") ||
+      normPath.startsWith("/seller/res/faq") ||
+      normPath.startsWith("/seller/tc") ||
+      normPath.startsWith("/seller/res/tc");
 
     if (isExempt) {
       setIsBlocked(false);
@@ -71,7 +77,7 @@ export default function SellerResponsiveWrapper({
           // If seller has an account and readiness is not completed, lock non-settings/profile pages
           if (status && !status.isReadinessCompleted) {
             setIsBlocked(true);
-            router.replace("/seller/readiness");
+            router.replace(sellerRoute("/readiness", host));
           } else {
             setIsBlocked(false);
           }

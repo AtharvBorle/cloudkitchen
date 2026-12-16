@@ -1206,7 +1206,7 @@ export default function SignUpRightComponent({
               >
                 By signing up, you agree to our{" "}
                 <Link
-                  href="/terms"
+                  href="/termsandcondition"
                   style={{
                     color: "#FF5500",
                     textDecoration: "underline",
@@ -1218,7 +1218,7 @@ export default function SignUpRightComponent({
                 </Link>{" "}
                 and{" "}
                 <Link
-                  href="/privacy"
+                  href="/privacypolicy"
                   style={{
                     color: "#FF5500",
                     textDecoration: "underline",

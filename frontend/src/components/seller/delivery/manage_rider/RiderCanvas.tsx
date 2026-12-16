@@ -32,6 +32,7 @@ import { validateEmail } from "@/lib/email-validation";
 import PaginationControls from "@/components/seller/common/PaginationControls";
 import { SellerCalendarModal, formatDateToYMD } from "@/components/seller/seller-dashboard/SellerCalendarModal";
 import { useRealtimeStream } from "@/hooks/useRealtimeStream";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export interface RiderSummaryMetric {
   id: string;
@@ -853,7 +854,7 @@ export default function RiderCanvas({
             {/* Delivery Rates & Settings Action Button */}
             <button
               type="button"
-              onClick={() => router.push("/seller/delivery/settings")}
+              onClick={() => router.push(sellerRoute("/seller/delivery/settings"))}
               style={{
                 backgroundColor: "#FFFFFF",
                 border: "1.5px solid #CBD5E1",
@@ -883,7 +884,7 @@ export default function RiderCanvas({
               onClick={
                 onAddDeliveryAgent ||
                 onAddDeliveryBoy ||
-                (() => router.push("/seller/delivery/add-agent"))
+                (() => router.push(sellerRoute("/seller/delivery/add-agent")))
               }
               style={{
                 backgroundColor: "#F97316",
@@ -1377,7 +1378,7 @@ export default function RiderCanvas({
                             onClick={
                               onAddDeliveryAgent ||
                               onAddDeliveryBoy ||
-                              (() => router.push("/seller/delivery/add-agent"))
+                              (() => router.push(sellerRoute("/seller/delivery/add-agent")))
                             }
                             style={{
                               marginTop: "8px",
@@ -1597,11 +1598,9 @@ export default function RiderCanvas({
                                 if (onViewWallet) {
                                   onViewWallet(rider);
                                 } else {
-                                  router.push(
-                                    `/seller/delivery/settlements?riderId=${encodeURIComponent(
+                                  router.push(sellerRoute(`/seller/delivery/settlements?riderId=${encodeURIComponent(
                                       rider.id
-                                    )}`
-                                  );
+                                    )}`));
                                 }
                               }}
                               style={{

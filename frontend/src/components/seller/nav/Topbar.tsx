@@ -26,6 +26,7 @@ import styles from "./Topbar.module.css";
 import { useSellerProfile, computeInitials, isGenericFallbackName, toggleSellerOnlineStatus } from "@/hooks/useSellerProfile";
 import { useSellerNotifications, broadcastShopTimingAlert } from "@/hooks/useSellerNotifications";
 import { NotificationCategory, formatNotificationTime, formatNotificationMessage } from "../seller-notifications/notificationData";
+import { normalizePortalPathname, sellerRoute } from "@/lib/portal-urls";
 
 export interface TopbarProps {
   title?: string;
@@ -60,9 +61,16 @@ export default function Topbar({
 }: TopbarProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const isSettingsPage = pathname?.includes("/seller/settings") || pathname?.includes("/settings");
-  const isSupportPage = pathname?.includes("/seller/support") || pathname?.includes("/support");
-  const isProfilePage = pathname?.includes("/seller/profile") || pathname?.includes("/profile");
+  const [host, setHost] = useState("");
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      setHost(window.location.host);
+    }
+  }, []);
+  const normPath = normalizePortalPathname(pathname, host);
+  const isSettingsPage = normPath?.includes("/seller/settings") || normPath?.includes("/settings");
+  const isSupportPage = normPath?.includes("/seller/support") || normPath?.includes("/support");
+  const isProfilePage = normPath?.includes("/seller/profile") || normPath?.includes("/profile");
   const shouldShowSearch = showSearch !== undefined ? showSearch : (hideSearch ? false : !isSettingsPage && !isSupportPage && !isProfilePage);
   const seller = useSellerProfile();
   const {
@@ -286,10 +294,10 @@ export default function Topbar({
         }
       }
       if (orderId) {
-        return `/seller/orders/details?orderId=${encodeURIComponent(orderId)}`;
+        return sellerRoute(`/orders/details?orderId=${encodeURIComponent(orderId)}`, host);
       }
     }
-    return targetHref || "/seller/notifications";
+    return sellerRoute(targetHref || "/seller/notifications", host);
   };
 
   const handleItemClick = (item: any) => {
@@ -311,37 +319,37 @@ export default function Topbar({
     if (searchPlaceholder && searchPlaceholder !== "Search order, room, dish...") {
       return searchPlaceholder;
     }
-    if (pathname?.startsWith("/seller/menu") || pathname?.startsWith("/seller/res/menu") || pathname?.startsWith("/seller/edit-menu")) {
+    if (normPath?.startsWith("/seller/menu") || normPath?.startsWith("/seller/res/menu") || normPath?.startsWith("/seller/edit-menu")) {
       return "Search dishes by name, category, or type...";
     }
-    if (pathname === "/seller/dashboard" || pathname === "/seller" || pathname?.startsWith("/seller/dashboard") || pathname?.startsWith("/seller/res/dashboard")) {
+    if (normPath === "/seller/dashboard" || normPath === "/seller" || normPath?.startsWith("/seller/dashboard") || normPath?.startsWith("/seller/res/dashboard")) {
       return "Search by customer name or order ID...";
     }
-    if (pathname?.startsWith("/seller/orders") || pathname?.startsWith("/seller/res/orders") || pathname?.startsWith("/seller/order-default")) {
+    if (normPath?.startsWith("/seller/orders") || normPath?.startsWith("/seller/res/orders") || normPath?.startsWith("/seller/order-default")) {
       return "Search orders by ID, customer, dish, room...";
     }
-    if (pathname?.startsWith("/seller/rooms") || pathname?.startsWith("/seller/res/rooms")) {
+    if (normPath?.startsWith("/seller/rooms") || normPath?.startsWith("/seller/res/rooms")) {
       return "Search rooms by suite, tier, price...";
     }
-    if (pathname?.startsWith("/seller/booking") || pathname?.startsWith("/seller/res/booking")) {
+    if (normPath?.startsWith("/seller/booking") || normPath?.startsWith("/seller/res/booking")) {
       return "Search bookings by guest, room, status...";
     }
-    if (pathname?.startsWith("/seller/delivery") || pathname?.startsWith("/seller/riderMng")) {
+    if (normPath?.startsWith("/seller/delivery") || normPath?.startsWith("/seller/riderMng")) {
       return "Search riders by name, phone, status...";
     }
-    if (pathname?.startsWith("/seller/subscription")) {
+    if (normPath?.startsWith("/seller/subscription")) {
       return "Search subscription plans...";
     }
-    if (pathname?.startsWith("/seller/support")) {
+    if (normPath?.startsWith("/seller/support")) {
       return "Search support tickets, queries...";
     }
-    if (pathname?.startsWith("/seller/reviews") || pathname?.startsWith("/seller/res/reviews")) {
+    if (normPath?.startsWith("/seller/reviews") || normPath?.startsWith("/seller/res/reviews")) {
       return "Search reviews, feedback, ratings...";
     }
-    if (pathname?.startsWith("/seller/offers") || pathname?.startsWith("/seller/res/offers") || pathname?.startsWith("/dashboard/seller/offers")) {
+    if (normPath?.startsWith("/seller/offers") || normPath?.startsWith("/seller/res/offers") || normPath?.startsWith("/dashboard/seller/offers")) {
       return "Search offers, coupons, promo codes...";
     }
-    if (pathname?.startsWith("/seller/notifications") || pathname?.startsWith("/seller/res/notifications") || pathname?.startsWith("/dashboard/seller/notifications")) {
+    if (normPath?.startsWith("/seller/notifications") || normPath?.startsWith("/seller/res/notifications") || normPath?.startsWith("/dashboard/seller/notifications")) {
       return "Search notifications, alerts, orders...";
     }
     return "Search orders, rooms, dishes...";
@@ -369,19 +377,19 @@ export default function Topbar({
     if (title && title !== "Owner Operations Console") {
       return title;
     }
-    if (pathname?.startsWith("/seller/reviews") || pathname?.startsWith("/seller/res/reviews") || pathname?.startsWith("/dashboard/seller/reviews")) {
+    if (normPath?.startsWith("/seller/reviews") || normPath?.startsWith("/seller/res/reviews") || normPath?.startsWith("/dashboard/seller/reviews")) {
       return "Reviews & Feedback";
     }
-    if (pathname?.startsWith("/seller/offers/create") || pathname?.startsWith("/seller/res/offers/create") || pathname?.startsWith("/dashboard/seller/offers/create")) {
+    if (normPath?.startsWith("/seller/offers/create") || normPath?.startsWith("/seller/res/offers/create") || normPath?.startsWith("/dashboard/seller/offers/create")) {
       return "Create New Offer";
     }
-    if (pathname?.startsWith("/seller/offers/edit") || pathname?.startsWith("/seller/res/offers/edit") || pathname?.startsWith("/dashboard/seller/offers/edit")) {
+    if (normPath?.startsWith("/seller/offers/edit") || normPath?.startsWith("/seller/res/offers/edit") || normPath?.startsWith("/dashboard/seller/offers/edit")) {
       return "Edit Offer";
     }
-    if (pathname?.startsWith("/seller/offers") || pathname?.startsWith("/seller/res/offers") || pathname?.startsWith("/dashboard/seller/offers")) {
+    if (normPath?.startsWith("/seller/offers") || normPath?.startsWith("/seller/res/offers") || normPath?.startsWith("/dashboard/seller/offers")) {
       return "Offers & Coupons";
     }
-    if (pathname?.startsWith("/seller/notifications") || pathname?.startsWith("/seller/res/notifications") || pathname?.startsWith("/dashboard/seller/notifications")) {
+    if (normPath?.startsWith("/seller/notifications") || normPath?.startsWith("/seller/res/notifications") || normPath?.startsWith("/dashboard/seller/notifications")) {
       return "Notifications";
     }
     return title || "Owner Operations Console";
@@ -769,7 +777,7 @@ export default function Topbar({
                   className={styles.openCenterBtn}
                   onClick={() => {
                     setIsDropdownOpen(false);
-                    router.push("/seller/notifications");
+                    router.push(sellerRoute("/notifications", host));
                   }}
                 >
                   <span>Open Notifications Center</span>

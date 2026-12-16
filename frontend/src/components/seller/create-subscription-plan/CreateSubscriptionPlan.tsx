@@ -10,6 +10,7 @@ import { useSellerProfile } from '@/hooks/useSellerProfile';
 import { saveMealPlan, fetchMealSlots } from '@/lib/meal-subscriptions';
 import { PREDEFINED_MEAL_SLOTS, MealSlotDefinition } from '@/lib/meal-slots';
 import styles from './CreateSubscriptionPlan.module.css';
+import { sellerRoute } from "@/lib/portal-urls";
 
 const DRAFT_STORAGE_KEY = "seller_meal_plan_draft_create";
 
@@ -207,7 +208,7 @@ export const CreateSubscriptionPlan: React.FC<CreateSubscriptionPlanProps> = ({
           {/* Header Row: Breadcrumb, Title & Subtitle */}
           <div className={styles.headerSection}>
             <div className={styles.breadcrumbRow}>
-              <Link href="/seller/subscription" className={styles.breadcrumbRoot} style={{ textDecoration: 'none' }}>
+              <Link href={sellerRoute("/seller/subscription")} className={styles.breadcrumbRoot} style={{ textDecoration: 'none' }}>
                 Subscriptions
               </Link>
               <span className={styles.breadcrumbSeparator}>&gt;</span>
@@ -221,7 +222,7 @@ export const CreateSubscriptionPlan: React.FC<CreateSubscriptionPlanProps> = ({
                 </p>
               </div>
               <Link
-                href="/seller/subscription"
+                href={sellerRoute("/seller/subscription")}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -508,7 +509,7 @@ export const CreateSubscriptionPlan: React.FC<CreateSubscriptionPlanProps> = ({
                             </span>
                           )}
                           <Link
-                            href="/seller/subscription/timings?returnTo=/seller/subscription/add"
+                            href={sellerRoute("/seller/subscription/timings?returnTo=/seller/subscription/add")}
                             onClick={(e) => {
                               e.stopPropagation();
                               if (typeof window !== "undefined") {
@@ -706,7 +707,7 @@ export const CreateSubscriptionPlan: React.FC<CreateSubscriptionPlanProps> = ({
                     <div>{errorMessage}</div>
                     {errorMessage.includes("add timings first") && (
                       <Link
-                        href="/seller/subscription/timings?returnTo=/seller/subscription/add"
+                        href={sellerRoute("/seller/subscription/timings?returnTo=/seller/subscription/add")}
                         onClick={() => {
                           if (typeof window !== "undefined") {
                             sessionStorage.setItem(
@@ -799,7 +800,7 @@ export const CreateSubscriptionPlan: React.FC<CreateSubscriptionPlanProps> = ({
                       }
                       setToastMessage(`Plan "${planName}" created & deployed successfully!`);
                       setTimeout(() => {
-                        router.push('/seller/subscription');
+                        router.push(sellerRoute('/seller/subscription'));
                       }, 900);
                     } catch (err: any) {
                       setErrorMessage(err.message || 'Failed to create subscription plan.');

@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Search, Star, Calendar, CheckCircle2 } from "lucide-react";
 import styles from "./ResponsiveCustomerReliability.module.css";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export interface CustomerReliabilityMetrics {
   ordersPlaced: number;
@@ -70,7 +71,7 @@ export const ResponsiveCustomerReliability: React.FC<
     } else if (typeof window !== "undefined" && window.history.length > 1) {
       router.back();
     } else {
-      router.push("/seller/orders");
+      router.push(sellerRoute("/seller/orders"));
     }
   };
 
@@ -80,7 +81,7 @@ export const ResponsiveCustomerReliability: React.FC<
       onAccept();
     } else {
       setTimeout(() => {
-        router.push("/seller/orders/assign-rider");
+        router.push(sellerRoute("/seller/orders/assign-rider"));
       }, 800);
     }
   };
@@ -91,7 +92,7 @@ export const ResponsiveCustomerReliability: React.FC<
       onDecline();
     } else {
       setTimeout(() => {
-        router.push("/seller/res/orders");
+        router.push(sellerRoute("/seller/res/orders"));
       }, 800);
     }
   };

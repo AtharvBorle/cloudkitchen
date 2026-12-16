@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import ResponsiveMenuItems from "@/components/seller/seller-menu/responsive/ResponsiveMenuItems";
 import { fetchApi } from "@/lib/fetch-api";
 import { parseOperationalHours, serializeSchedules } from "@/lib/item-timing";
+import { sellerRoute } from "@/lib/portal-urls";
 
 function MenuItemContent() {
   const router = useRouter();
@@ -138,9 +139,9 @@ function MenuItemContent() {
         }
       }
       if (searchParams.get("from") === "readiness") {
-        router.push("/seller/readiness");
+        router.push(sellerRoute("/seller/readiness"));
       } else {
-        router.push("/seller/menu");
+        router.push(sellerRoute("/seller/menu"));
       }
     } catch (err: any) {
       console.error("Error saving menu item:", err);
@@ -203,11 +204,11 @@ function MenuItemContent() {
       onSave={handleSave}
       onBack={() => {
         if (searchParams.get("from") === "readiness") {
-          router.push("/seller/readiness");
+          router.push(sellerRoute("/seller/readiness"));
         } else if (typeof window !== "undefined" && window.history.length > 1) {
           router.back();
         } else {
-          router.push("/seller/menu");
+          router.push(sellerRoute("/seller/menu"));
         }
       }}
     />

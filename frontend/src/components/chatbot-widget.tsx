@@ -25,6 +25,7 @@ import {
 import { fetchApi } from "@/lib/fetch-api";
 import { TicketAttachmentRenderer } from "@/components/common/TicketAttachmentRenderer";
 import { useRoomModule } from "@/context/RoomModuleContext";
+import { getPortalFromHost, riderRoute, sellerRoute } from "@/lib/portal-urls";
 
 interface Message {
     id: string;
@@ -578,7 +579,9 @@ export default function ChatbotWidget() {
 
     // Hide chatbot on Superadmin, Admin, Admin Login, Support, Reel Manager, and Seller pages
     const lowerPath = pathname?.toLowerCase() || "";
+    const isSellerHost = typeof window !== "undefined" && getPortalFromHost(window.location.host) === "seller";
     if (
+        isSellerHost ||
         lowerPath.startsWith("/dashboard/superadmin") ||
         lowerPath.startsWith("/dashboard/admin") ||
         lowerPath.startsWith("/admin") ||
@@ -2186,7 +2189,7 @@ Details: Category request submitted via chatbot assistant.`;
                                         {msg.isTicketSuccess && msg.ticketId && (
                                             <div style={{ marginTop: "10px", borderTop: "1.5px solid #FDE8E1", paddingTop: "8px" }}>
                                                 <Link
-                                                    href={session?.user?.role === "SELLER" ? "/seller/support" : session?.user?.role === "DELIVERY" ? "/dashboard/delivery" : `/support/tickets?id=${encodeURIComponent(msg.ticketId)}`}
+                                                    href={session?.user?.role === "SELLER" ? sellerRoute("/support") : session?.user?.role === "DELIVERY" ? riderRoute("/dashboard") : `/support/tickets?id=${encodeURIComponent(msg.ticketId)}`}
                                                     style={{
                                                         color: "#FFFFFF",
                                                         backgroundColor: "#FF5500",

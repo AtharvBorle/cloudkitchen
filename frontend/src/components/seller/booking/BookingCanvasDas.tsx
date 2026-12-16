@@ -14,6 +14,7 @@ import { Lock, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRoomModule } from "@/context/RoomModuleContext";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export interface BookingCanvasDasProps {
   topbarTitle?: string;
@@ -53,7 +54,7 @@ export default function BookingCanvasDas({
 
   useEffect(() => {
     if (!isRoomEnabled) {
-      router.replace("/seller/dashboard");
+      router.replace(sellerRoute("/seller/dashboard"));
     }
   }, [isRoomEnabled, router]);
 
@@ -269,7 +270,7 @@ export default function BookingCanvasDas({
             <div style={{ display: "flex", gap: "12px", justifyContent: "center", flexWrap: "wrap" }}>
               {propertyVerification === "APPROVED" ? (
                 <Link
-                  href="/seller/payment?category=PROPERTY"
+                  href={sellerRoute("/seller/payment?category=PROPERTY")}
                   style={{
                     padding: "12px 24px",
                     backgroundColor: "#F97316",
@@ -312,7 +313,7 @@ export default function BookingCanvasDas({
                 </button>
               )}
               <Link
-                href="/seller/dashboard"
+                href={sellerRoute("/seller/dashboard")}
                 style={{
                   padding: "12px 20px",
                   backgroundColor: "#F1F5F9",

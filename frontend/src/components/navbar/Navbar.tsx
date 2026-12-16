@@ -37,6 +37,7 @@ import { MobileSidebar } from "@/components/mobile-sidebar";
 import { CustomerNotificationBell } from "@/components/notifications";
 import { useRoomModule } from "@/context/RoomModuleContext";
 import { formatShortDeliveryLocation } from "@/lib/geo-distance";
+import { getCrossPortalUrl } from "@/lib/portal-urls";
 import styles from "./Navbar.module.css";
 import logoImg from "./logo-nav.png";
 import defaultAvatarPic from "./default-avatar.png";
@@ -254,6 +255,16 @@ export const Navbar: React.FC<NavbarProps> = ({
       pathname.startsWith("/support") ||
       pathname.startsWith("/terms") ||
       pathname.startsWith("/privacy") ||
+      pathname.startsWith("/legal") ||
+      pathname.startsWith("/cancellation-refund-policy") ||
+      pathname.startsWith("/delivery-policy") ||
+      pathname.startsWith("/food-safety") ||
+      pathname.startsWith("/cod-policy") ||
+      pathname.startsWith("/account-deletion") ||
+      pathname.startsWith("/contact-grievance") ||
+      pathname.startsWith("/intellectual-property") ||
+      pathname.startsWith("/about") ||
+      pathname.startsWith("/cookie-policy") ||
       pathname.startsWith("/rate")
     ) {
       return "Settings";
@@ -286,9 +297,26 @@ export const Navbar: React.FC<NavbarProps> = ({
     pathname?.startsWith("/support") ||
     pathname?.startsWith("/terms") ||
     pathname?.startsWith("/privacy") ||
+    pathname?.startsWith("/legal") ||
+    pathname?.startsWith("/cancellation-refund-policy") ||
+    pathname?.startsWith("/delivery-policy") ||
+    pathname?.startsWith("/food-safety") ||
+    pathname?.startsWith("/cod-policy") ||
+    pathname?.startsWith("/account-deletion") ||
+    pathname?.startsWith("/contact-grievance") ||
+    pathname?.startsWith("/intellectual-property") ||
+    pathname?.startsWith("/about") ||
+    pathname?.startsWith("/cookie-policy") ||
     pathname?.startsWith("/rate") ||
     currentActiveItem === "Settings"
   );
+
+  const [portalHost, setPortalHost] = useState<string>("");
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      setPortalHost(window.location.host);
+    }
+  }, []);
 
   const [isProfileHoverOpen, setIsProfileHoverOpen] = useState<boolean>(false);
   const profileTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -1082,25 +1110,25 @@ export const Navbar: React.FC<NavbarProps> = ({
                           <span>Meal Subscription Plans</span>
                         </Link>
 
-                        <Link
-                          href="/seller/login"
+                        <a
+                          href={getCrossPortalUrl("seller", "/login", portalHost)}
                           className={styles.profileNavItem}
                           onClick={closeProfileMenu}
                           role="menuitem"
                         >
                           <Store size={16} className={styles.profileNavIcon} />
                           <span>Seller / Partner Login</span>
-                        </Link>
+                        </a>
 
-                        <Link
-                          href="/auth/login/delivery"
+                        <a
+                          href={getCrossPortalUrl("rider", "/login", portalHost)}
                           className={styles.profileNavItem}
                           onClick={closeProfileMenu}
                           role="menuitem"
                         >
                           <Bike size={16} className={styles.profileNavIcon} />
                           <span>Delivery Partner</span>
-                        </Link>
+                        </a>
 
                         <Link
                           href="/support"
@@ -1152,15 +1180,15 @@ export const Navbar: React.FC<NavbarProps> = ({
 
                           {/* Primary CTA for Merchant / Staff Roles */}
                           {isSeller && (
-                            <Link
-                              href="/seller/dashboard"
+                            <a
+                              href={getCrossPortalUrl("seller", "/dashboard", portalHost)}
                               className={styles.profileRoleActionBtn}
                               onClick={closeProfileMenu}
                               role="menuitem"
                             >
                               <Store size={16} />
                               <span>Go to Seller Dashboard</span>
-                            </Link>
+                            </a>
                           )}
 
                           {isAdmin && (
@@ -1176,15 +1204,15 @@ export const Navbar: React.FC<NavbarProps> = ({
                           )}
 
                           {isDelivery && (
-                            <Link
-                              href="/dashboard/delivery"
+                            <a
+                              href={getCrossPortalUrl("rider", "/dashboard", portalHost)}
                               className={`${styles.profileRoleActionBtn} ${styles.profileRoleActionBtnDelivery}`}
                               onClick={closeProfileMenu}
                               role="menuitem"
                             >
                               <Bike size={16} />
                               <span>Delivery Console</span>
-                            </Link>
+                            </a>
                           )}
 
                           <div className={styles.profileDivider} />
@@ -1193,45 +1221,45 @@ export const Navbar: React.FC<NavbarProps> = ({
                           <div className={styles.profileNavList}>
                             {isSeller ? (
                               <>
-                                <Link
-                                  href="/seller/menu"
+                                <a
+                                  href={getCrossPortalUrl("seller", "/menu", portalHost)}
                                   className={styles.profileNavItem}
                                   onClick={closeProfileMenu}
                                   role="menuitem"
                                 >
                                   <Utensils size={16} className={styles.profileNavIcon} />
                                   <span>Menu & Inventory</span>
-                                </Link>
+                                </a>
 
-                                <Link
-                                  href="/seller/orders"
+                                <a
+                                  href={getCrossPortalUrl("seller", "/orders", portalHost)}
                                   className={styles.profileNavItem}
                                   onClick={closeProfileMenu}
                                   role="menuitem"
                                 >
                                   <Package size={16} className={styles.profileNavIcon} />
                                   <span>Kitchen Orders</span>
-                                </Link>
+                                </a>
 
-                                <Link
-                                  href="/seller/subscription"
+                                <a
+                                  href={getCrossPortalUrl("seller", "/subscription", portalHost)}
                                   className={styles.profileNavItem}
                                   onClick={closeProfileMenu}
                                   role="menuitem"
                                 >
                                   <Calendar size={16} className={styles.profileNavIcon} />
                                   <span>Meal Subscriptions</span>
-                                </Link>
+                                </a>
 
-                                <Link
-                                  href="/seller/settings"
+                                <a
+                                  href={getCrossPortalUrl("seller", "/settings", portalHost)}
                                   className={styles.profileNavItem}
                                   onClick={closeProfileMenu}
                                   role="menuitem"
                                 >
                                   <Settings size={16} className={styles.profileNavIcon} />
                                   <span>Store Settings</span>
-                                </Link>
+                                </a>
                               </>
                             ) : isAdmin ? (
                               <>
@@ -1257,15 +1285,15 @@ export const Navbar: React.FC<NavbarProps> = ({
                               </>
                             ) : isDelivery ? (
                               <>
-                                <Link
-                                  href="/dashboard/delivery"
+                                <a
+                                  href={getCrossPortalUrl("rider", "/dashboard", portalHost)}
                                   className={styles.profileNavItem}
                                   onClick={closeProfileMenu}
                                   role="menuitem"
                                 >
                                   <Bike size={16} className={styles.profileNavIcon} />
                                   <span>Active Deliveries</span>
-                                </Link>
+                                </a>
                               </>
                             ) : (
                               <>

@@ -1,8 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Bell } from "lucide-react";
+import { SELLER_LEGAL_POLICIES, findPolicyBySlug } from "@/lib/legal-policies";
+import { sellerRoute } from "@/lib/portal-urls";
 import styles from "./TC.module.css";
 
 export type TCTab = "terms" | "privacy";
@@ -23,46 +26,23 @@ export interface TCProps {
   onTabChange?: (tab: TCTab) => void;
 }
 
-const DEFAULT_TERMS_SECTIONS: TCSection[] = [
-  {
-    title: "1. Introduction",
-    content:
-      "Welcome to Neo Cloud Room. These Terms and Conditions govern your use of our merchant portal and administrative applications. By accessing or onboarding your business, you confirm your legal capacity to bind your establishment to these provisions in full.",
-  },
-  {
-    title: "2. User Obligations",
-    content:
-      "As an owner, you maintain full responsibility for verifying accuracy in posted item pricing, inventory state, and room descriptors. Any transactional discrepancy, pricing error, or listing non-conformance must be resolved immediately to guarantee quality of customer interaction and support system integrity.",
-  },
-  {
-    title: "3. Data Collection",
-    content:
-      "We collect and process essential operational metrics to deliver premium cloud room logistics, real-time tracking streams, and precise settlement payouts. By utilising this platform, you grant Neo Cloud Room administrative rights to compile anonymised transactional volume statistics for service improvements.",
-  },
-];
+const sellerAgreementDoc = findPolicyBySlug("seller", "termsandcondition");
+const sellerPrivacyDoc = findPolicyBySlug("seller", "privacypolicy");
 
-const DEFAULT_PRIVACY_SECTIONS: TCSection[] = [
-  {
-    title: "1. Information We Collect",
-    content:
-      "We collect business registration details, contact credentials, menu specifications, operational schedule parameters, and banking information necessary for merchant onboarding and daily settlement processing.",
-  },
-  {
-    title: "2. How We Use Your Data",
-    content:
-      "Your information is utilized solely to facilitate kitchen operations, live customer orders, courier dispatch assignments, room reservation management, and accurate payment reconciliations.",
-  },
-  {
-    title: "3. Data Security & Storage",
-    content:
-      "All merchant records are encrypted using industry-standard protocols and stored securely. We do not sell or disclose your proprietary business data to unauthorized third parties.",
-  },
-];
+const DEFAULT_TERMS_SECTIONS: TCSection[] = (sellerAgreementDoc?.sections || []).map((s) => ({
+  title: s.heading,
+  content: s.paragraphs.join("\n\n"),
+}));
+
+const DEFAULT_PRIVACY_SECTIONS: TCSection[] = (sellerPrivacyDoc?.sections || []).map((s) => ({
+  title: s.heading,
+  content: s.paragraphs.join("\n\n"),
+}));
 
 export const TC: React.FC<TCProps> = ({
   initialTab = "terms",
-  termsTitle = "Terms & Conditions",
-  privacyTitle = "Privacy Policy",
+  termsTitle = "Seller Agreement (Terms & Conditions)",
+  privacyTitle = "Privacy Policy - Seller App",
   termsSections = DEFAULT_TERMS_SECTIONS,
   privacySections = DEFAULT_PRIVACY_SECTIONS,
   onBack,
@@ -71,6 +51,13 @@ export const TC: React.FC<TCProps> = ({
 }) => {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<TCTab>(initialTab);
+  const [host, setHost] = useState("");
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      setHost(window.location.host);
+    }
+  }, []);
 
   const handleBackClick = () => {
     if (onBack) {
@@ -78,10 +65,9 @@ export const TC: React.FC<TCProps> = ({
     } else if (typeof window !== "undefined" && window.history.length > 1) {
       router.back();
     } else {
-      router.push("/seller/dashboard");
+      router.push(sellerRoute("/dashboard", host));
     }
   };
-
 
   const handleTabSelect = (tab: TCTab) => {
     setActiveTab(tab);
@@ -120,7 +106,7 @@ export const TC: React.FC<TCProps> = ({
               if (onNotificationClick) {
                 onNotificationClick();
               } else {
-                router.push("/seller/notifications");
+                router.push(sellerRoute("/notifications", host));
               }
             }}
             aria-label="Notifications"
@@ -145,7 +131,7 @@ export const TC: React.FC<TCProps> = ({
             }`}
             onClick={() => handleTabSelect("terms")}
           >
-            Terms &amp; Conditions
+            Seller Agreement
             {activeTab === "terms" && (
               <span className={styles.activeIndicator} />
             )}
@@ -172,9 +158,39 @@ export const TC: React.FC<TCProps> = ({
           {currentSections.map((section) => (
             <article key={section.title} className={styles.sectionBlock}>
               <h2 className={styles.sectionHeading}>{section.title}</h2>
-              <p className={styles.sectionParagraph}>{section.content}</p>
+              {section.content.split("\n\n").map((para, idx) => (
+                <p key={idx} className={styles.sectionParagraph} style={{ marginBottom: idx < section.content.split("\n\n").length - 1 ? "8px" : 0 }}>
+                  {para}
+                </p>
+              ))}
             </article>
           ))}
+
+          <div style={{ marginTop: "20px", paddingTop: "14px", borderTop: "1px solid #E2E8F0" }}>
+            <p style={{ fontSize: "12px", fontWeight: 700, color: "#64748B", marginBottom: "8px", textTransform: "uppercase" }}>
+              All Seller Legal Policies
+            </p>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+              {SELLER_LEGAL_POLICIES.map((p) => (
+                <Link
+                  key={p.slug}
+                  href={sellerRoute(`/${p.slug}`, host)}
+                  style={{
+                    fontSize: "12px",
+                    fontWeight: 600,
+                    color: "#EA580C",
+                    backgroundColor: "#FFF7ED",
+                    border: "1px solid #FED7AA",
+                    borderRadius: "9999px",
+                    padding: "4px 10px",
+                    textDecoration: "none",
+                  }}
+                >
+                  {p.shortTitle}
+                </Link>
+              ))}
+            </div>
+          </div>
         </main>
       </div>
     </div>
@@ -182,4 +198,3 @@ export const TC: React.FC<TCProps> = ({
 };
 
 export default TC;
-

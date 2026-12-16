@@ -82,6 +82,16 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({
     pathname?.startsWith("/support") ||
     pathname?.startsWith("/terms") ||
     pathname?.startsWith("/privacy") ||
+    pathname?.startsWith("/legal") ||
+    pathname?.startsWith("/cancellation-refund-policy") ||
+    pathname?.startsWith("/delivery-policy") ||
+    pathname?.startsWith("/food-safety") ||
+    pathname?.startsWith("/cod-policy") ||
+    pathname?.startsWith("/account-deletion") ||
+    pathname?.startsWith("/contact-grievance") ||
+    pathname?.startsWith("/intellectual-property") ||
+    pathname?.startsWith("/about") ||
+    pathname?.startsWith("/cookie-policy") ||
     pathname?.startsWith("/rate") ||
     activeItem === "Settings" ||
     activeItem === "General Overview" ||
@@ -260,12 +270,12 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({
         },
         {
           label: "Terms & Conditions",
-          href: "/terms",
+          href: "/termsandcondition",
           icon: <FileText className={styles.subnavIcon} size={15} />,
         },
         {
           label: "Privacy Policy",
-          href: "/privacy",
+          href: "/privacypolicy",
           icon: <Shield className={styles.subnavIcon} size={15} />,
         },
         {
@@ -277,12 +287,12 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({
     : [
         {
           label: "Privacy Policy",
-          href: "/privacy",
+          href: "/privacypolicy",
           icon: <Shield className={styles.subnavIcon} size={15} />,
         },
         {
           label: "Terms & Conditions",
-          href: "/terms",
+          href: "/termsandcondition",
           icon: <FileText className={styles.subnavIcon} size={15} />,
         },
         {
@@ -344,11 +354,11 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({
     if (sub.href === "/support") {
       return pathname === "/support" || pathname?.startsWith("/support/");
     }
-    if (sub.href === "/terms") {
-      return pathname === "/terms";
+    if (sub.href === "/terms" || sub.href === "/termsandcondition") {
+      return pathname === "/terms" || pathname === "/termsandcondition";
     }
-    if (sub.href === "/privacy") {
-      return pathname === "/privacy";
+    if (sub.href === "/privacy" || sub.href === "/privacypolicy") {
+      return pathname === "/privacy" || pathname === "/privacypolicy";
     }
     if (sub.href === "/rate-app" || sub.href === "/rate") {
       return pathname === "/rate-app" || pathname === "/rate";

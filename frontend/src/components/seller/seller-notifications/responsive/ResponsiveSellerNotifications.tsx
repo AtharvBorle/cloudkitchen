@@ -51,6 +51,7 @@ const TABS: TabItem[] = [
 import { useSellerProfile } from "@/hooks/useSellerProfile";
 import { useSellerNotifications } from "@/hooks/useSellerNotifications";
 import { formatNotificationTime, formatNotificationMessage } from "../notificationData";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export interface ResponsiveSellerNotificationsProps {
   ownerName?: string;
@@ -385,7 +386,7 @@ export const ResponsiveSellerNotifications: React.FC<ResponsiveSellerNotificatio
             >
               <MenuIcon size={24} />
             </button>
-            <Link href="/seller/dashboard" className={styles.headerLogoLink} title="Neo Cloud Bites">
+            <Link href={sellerRoute("/seller/dashboard")} className={styles.headerLogoLink} title="Neo Cloud Bites">
               <div className={styles.headerLogoWrapper}>
                 <Image
                   src="/images/logo-nav.png"

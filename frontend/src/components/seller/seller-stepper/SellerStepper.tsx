@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { Check } from "lucide-react";
+import { sellerRoute } from "@/lib/portal-urls";
 import styles from "./SellerStepper.module.css";
 
 export interface StepItem {
@@ -18,11 +19,11 @@ export interface SellerStepperProps {
 }
 
 const DEFAULT_STEPS: StepItem[] = [
-  { id: 1, label: "Account", href: "/seller/account-information" },
-  { id: 2, label: "Business", href: "/seller/business-information" },
-  { id: 3, label: "Legal", href: "/seller/legal-documents" },
-  { id: 4, label: "Media", href: "/seller/media-gallery" },
-  { id: 5, label: "Confirm", href: "/seller/confirm-registration" },
+  { id: 1, label: "Account", href: sellerRoute("/seller/account-information") },
+  { id: 2, label: "Business", href: sellerRoute("/seller/business-information") },
+  { id: 3, label: "Legal", href: sellerRoute("/seller/legal-documents") },
+  { id: 4, label: "Media", href: sellerRoute("/seller/media-gallery") },
+  { id: 5, label: "Confirm", href: sellerRoute("/seller/confirm-registration") },
 ];
 
 export const SellerStepper: React.FC<SellerStepperProps> = ({
@@ -30,6 +31,12 @@ export const SellerStepper: React.FC<SellerStepperProps> = ({
   steps = DEFAULT_STEPS,
   onStepClick,
 }) => {
+  const [host, setHost] = React.useState("");
+  React.useEffect(() => {
+    if (typeof window !== "undefined") {
+      setHost(window.location.host);
+    }
+  }, []);
   return (
     <div
       className={styles.stepperContainer}
@@ -53,7 +60,7 @@ export const SellerStepper: React.FC<SellerStepperProps> = ({
         return (
           <React.Fragment key={step.id}>
             <Link
-              href={step.href}
+              href={sellerRoute(step.href, host)}
               className={styles.stepItem}
               style={{
                 display: "flex",

@@ -7,8 +7,8 @@ export interface TermsHeaderProps {
 }
 
 export const TermsHeader: React.FC<TermsHeaderProps> = ({
-  title = "Terms & Conditions",
-  subtitle = "Please read these terms and conditions carefully before using the Neo Cloud Kitchen platform.",
+  title = "Terms & Conditions - Customer App",
+  subtitle = "Please read these terms and conditions carefully before using the NeoCloudBites Customer App and related services.",
 }) => {
   return (
     <div className={styles.headerContainer}>

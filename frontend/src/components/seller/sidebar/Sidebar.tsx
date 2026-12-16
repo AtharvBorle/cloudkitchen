@@ -48,6 +48,7 @@ import styles from "./ConsoleSidebar.module.css";
 import { useSellerProfile, computeInitials, isGenericFallbackName } from "@/hooks/useSellerProfile";
 import { useSellerNotifications } from "@/hooks/useSellerNotifications";
 import { useRoomModule } from "@/context/RoomModuleContext";
+import { normalizePortalPathname, sellerRoute } from "@/lib/portal-urls";
 
 export interface NavItem {
   id: string;
@@ -58,19 +59,19 @@ export interface NavItem {
 }
 
 export const SELLER_NAV_ITEMS: NavItem[] = [
-  { id: "dashboard", label: "Dashboard", icon: LayoutGrid, href: "/seller/dashboard" },
-  { id: "orders", label: "Orders", icon: ShoppingBag, href: "/seller/orders" },
-  { id: "menu", label: "Menu", icon: BookOpen, href: "/seller/menu" },
-  { id: "rooms-seller", label: "Rooms", icon: BedDouble, href: "/seller/rooms" },
-  { id: "bookings", label: "Bookings", icon: CalendarCheck, href: "/seller/booking" },
-  { id: "delivery", label: "Delivery", icon: Truck, href: "/seller/delivery" },
-  { id: "reviews", label: "Reviews & Feedback", icon: Star, href: "/seller/reviews" },
-  // { id: "subscription", label: "Subscription", icon: CreditCard, href: "/seller/subscription" }, // Commented out meal subscriptions
-  { id: "support", label: "Support Tickets", icon: Headphones, href: "/seller/support" },
-  { id: "profile", label: "Profile", icon: UserCircle, href: "/seller/profile" },
-  { id: "offers", label: "Offers & Coupons", icon: Percent, href: "/seller/offers" },
-  { id: "notifications", label: "Notifications", icon: Bell, href: "/seller/notifications" },
-  { id: "settings", label: "Settings", icon: Settings, href: "/seller/settings" },
+  { id: "dashboard", label: "Dashboard", icon: LayoutGrid, href: sellerRoute("/seller/dashboard") },
+  { id: "orders", label: "Orders", icon: ShoppingBag, href: sellerRoute("/seller/orders") },
+  { id: "menu", label: "Menu", icon: BookOpen, href: sellerRoute("/seller/menu") },
+  { id: "rooms-seller", label: "Rooms", icon: BedDouble, href: sellerRoute("/seller/rooms") },
+  { id: "bookings", label: "Bookings", icon: CalendarCheck, href: sellerRoute("/seller/booking") },
+  { id: "delivery", label: "Delivery", icon: Truck, href: sellerRoute("/seller/delivery") },
+  { id: "reviews", label: "Reviews & Feedback", icon: Star, href: sellerRoute("/seller/reviews") },
+  // { id: "subscription", label: "Subscription", icon: CreditCard, href: sellerRoute("/seller/subscription") }, // Commented out meal subscriptions
+  { id: "support", label: "Support Tickets", icon: Headphones, href: sellerRoute("/seller/support") },
+  { id: "profile", label: "Profile", icon: UserCircle, href: sellerRoute("/seller/profile") },
+  { id: "offers", label: "Offers & Coupons", icon: Percent, href: sellerRoute("/seller/offers") },
+  { id: "notifications", label: "Notifications", icon: Bell, href: sellerRoute("/seller/notifications") },
+  { id: "settings", label: "Settings", icon: Settings, href: sellerRoute("/seller/settings") },
 ];
 
 
@@ -106,6 +107,13 @@ export default function SellerSidebar({
   const { isRoomEnabled } = useRoomModule();
   const router = useRouter();
   const pathname = usePathname();
+  const [host, setHost] = useState("");
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      setHost(window.location.host);
+    }
+  }, []);
+  const normPath = normalizePortalPathname(pathname, host);
   const seller = useSellerProfile();
   const { unreadCount } = useSellerNotifications();
 
@@ -283,7 +291,7 @@ export default function SellerSidebar({
     if (statusData && !statusData.isReadinessCompleted) {
       if (item.id !== "settings" && item.id !== "profile") {
         e.preventDefault();
-        router.push("/seller/readiness");
+        router.push(sellerRoute("/readiness", host));
         if (onClose) onClose();
         return;
       }
@@ -369,90 +377,90 @@ export default function SellerSidebar({
     }
     if (item.id === "dashboard") {
       return (
-        pathname?.startsWith("/seller/dashboard") ||
-        pathname?.startsWith("/seller/res/dashboard") ||
-        pathname === "/seller" ||
-        pathname === "/seller/"
+        normPath?.startsWith("/seller/dashboard") ||
+        normPath?.startsWith("/seller/res/dashboard") ||
+        normPath === "/seller" ||
+        normPath === "/seller/"
       );
     }
     if (item.id === "orders") {
       return (
-        pathname?.startsWith("/seller/orders") ||
-        pathname?.startsWith("/seller/order-default") ||
-        pathname?.startsWith("/seller/res/orders")
+        normPath?.startsWith("/seller/orders") ||
+        normPath?.startsWith("/seller/order-default") ||
+        normPath?.startsWith("/seller/res/orders")
       );
     }
     if (item.id === "menu") {
       return (
-        pathname?.startsWith("/seller/menu") ||
-        pathname?.startsWith("/seller/edit-menu") ||
-        pathname?.startsWith("/seller/res/menu")
+        normPath?.startsWith("/seller/menu") ||
+        normPath?.startsWith("/seller/edit-menu") ||
+        normPath?.startsWith("/seller/res/menu")
       );
     }
     if (item.id === "rooms-seller") {
       return (
-        pathname?.startsWith("/seller/rooms") ||
-        pathname?.startsWith("/seller/res/rooms")
+        normPath?.startsWith("/seller/rooms") ||
+        normPath?.startsWith("/seller/res/rooms")
       );
     }
     if (item.id === "bookings") {
       return (
-        pathname?.startsWith("/seller/booking") ||
-        pathname?.startsWith("/seller/res/booking")
+        normPath?.startsWith("/seller/booking") ||
+        normPath?.startsWith("/seller/res/booking")
       );
     }
     if (item.id === "delivery") {
       return (
-        pathname?.startsWith("/seller/delivery") ||
-        pathname?.startsWith("/seller/riderMng") ||
-        pathname?.startsWith("/seller/res/delivery")
+        normPath?.startsWith("/seller/delivery") ||
+        normPath?.startsWith("/seller/riderMng") ||
+        normPath?.startsWith("/seller/res/delivery")
       );
     }
     if (item.id === "subscription") {
       return (
-        pathname?.startsWith("/seller/subscription") ||
-        pathname?.startsWith("/seller/payment") ||
-        pathname?.startsWith("/seller/res/payment") ||
-        pathname?.startsWith("/seller/create-subscription-plan") ||
-        pathname?.startsWith("/seller/res/subscription")
+        normPath?.startsWith("/seller/subscription") ||
+        normPath?.startsWith("/seller/payment") ||
+        normPath?.startsWith("/seller/res/payment") ||
+        normPath?.startsWith("/seller/create-subscription-plan") ||
+        normPath?.startsWith("/seller/res/subscription")
       );
     }
     if (item.id === "support") {
       return (
-        pathname?.startsWith("/seller/support")
+        normPath?.startsWith("/seller/support")
       );
     }
     if (item.id === "profile") {
       return (
-        pathname?.startsWith("/seller/profile") ||
-        pathname?.startsWith("/seller/res/profile")
+        normPath?.startsWith("/seller/profile") ||
+        normPath?.startsWith("/seller/res/profile")
       );
     }
     if (item.id === "offers") {
       return (
-        pathname?.startsWith("/seller/offers") ||
-        pathname?.startsWith("/seller/res/offers")
+        normPath?.startsWith("/seller/offers") ||
+        normPath?.startsWith("/seller/res/offers")
       );
     }
     if (item.id === "reviews") {
       return (
-        pathname?.startsWith("/seller/reviews") ||
-        pathname?.startsWith("/seller/res/reviews")
+        normPath?.startsWith("/seller/reviews") ||
+        normPath?.startsWith("/seller/res/reviews")
       );
     }
     if (item.id === "notifications") {
       return (
-        pathname?.startsWith("/seller/notifications") ||
-        pathname?.startsWith("/seller/res/notifications")
+        normPath?.startsWith("/seller/notifications") ||
+        normPath?.startsWith("/seller/res/notifications")
       );
     }
     if (item.id === "settings") {
       return (
-        pathname?.startsWith("/seller/settings") ||
-        pathname?.startsWith("/seller/res/settings")
+        normPath?.startsWith("/seller/settings") ||
+        normPath?.startsWith("/seller/res/settings")
       );
     }
-    return Boolean(pathname === item.href || (item.href !== "/" && pathname?.startsWith(item.href)));
+    return Boolean(normPath === item.href || (item.href !== "/" && normPath?.startsWith(item.href)));
   };
 
   const sidebarWidth = isEffectiveCollapsed ? "76px" : "250px";
@@ -518,7 +526,7 @@ export default function SellerSidebar({
             className={styles.logoRow}
           >
             <Link
-              href="/seller/dashboard"
+              href={sellerRoute("/dashboard", host)}
               className={styles.logoLink}
               title="Neo Cloud Bites Seller Dashboard"
               onClick={() => {
@@ -656,7 +664,7 @@ export default function SellerSidebar({
         >
           {statusData && !statusData.isReadinessCompleted && (
             <Link
-              href="/seller/readiness"
+              href={sellerRoute("/readiness", host)}
               onClick={() => { if (onClose) onClose(); }}
               title="Complete Onboarding Readiness Checklist"
               style={{
@@ -669,8 +677,8 @@ export default function SellerSidebar({
                 gap: isEffectiveCollapsed ? "0" : "8px",
                 textDecoration: "none",
                 boxSizing: "border-box",
-                backgroundColor: pathname === "/seller/readiness" ? "#EA580C" : "#FFF7ED",
-                color: pathname === "/seller/readiness" ? "#FFFFFF" : "#EA580C",
+                backgroundColor: normPath === "/seller/readiness" ? "#EA580C" : "#FFF7ED",
+                color: normPath === "/seller/readiness" ? "#FFFFFF" : "#EA580C",
                 border: "1px solid #FED7AA",
                 fontWeight: 700,
                 fontSize: "12.5px",
@@ -678,7 +686,7 @@ export default function SellerSidebar({
                 transition: "all 0.18s ease",
               }}
             >
-              <Sparkles size={16} color={pathname === "/seller/readiness" ? "#FFFFFF" : "#EA580C"} style={{ flexShrink: 0 }} />
+              <Sparkles size={16} color={normPath === "/seller/readiness" ? "#FFFFFF" : "#EA580C"} style={{ flexShrink: 0 }} />
               {!isEffectiveCollapsed && <span>Complete Readiness</span>}
             </Link>
           )}
@@ -705,7 +713,7 @@ export default function SellerSidebar({
             return (
               <Link
                 key={item.id}
-                href={item.href}
+                href={sellerRoute(item.href, host)}
                 onClick={(e) => handleNavItemClick(e, item)}
                 title={isReadinessLocked ? `${item.label} (Complete readiness checklist to unlock)` : isSubscriptionLocked ? `${item.label} (Requires active subscription)` : item.label}
                 style={{
@@ -936,7 +944,7 @@ export default function SellerSidebar({
                         )}
 
                         <Link
-                          href={`/seller/payment?planId=${plan.id}&category=${plan.category || modalCategory}`}
+                          href={sellerRoute(`/payment?planId=${plan.id}&category=${plan.category || modalCategory}`, host)}
                           onClick={() => setModalOpen(false)}
                           className={styles.planSelectBtn}
                         >
@@ -957,13 +965,14 @@ export default function SellerSidebar({
                     Close
                   </button>
                   <Link
-                    href={
+                    href={sellerRoute(
                       statusData?.sellerProfile?.businessCategory === "BOTH" ||
                       (statusData?.sellerProfile?.foodVerificationStatus === "APPROVED" &&
                         statusData?.sellerProfile?.propertyVerificationStatus === "APPROVED")
-                        ? "/seller/payment"
-                        : `/seller/payment?category=${modalCategory}`
-                    }
+                        ? "/payment"
+                        : `/payment?category=${modalCategory}`,
+                      host
+                    )}
                     onClick={() => setModalOpen(false)}
                     className={styles.modalPrimaryBtn}
                   >

@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { ArrowLeft, Home } from 'lucide-react';
+import { riderRoute, sellerRoute } from '@/lib/portal-urls';
 
 export default function NotFound() {
   const router = useRouter();
@@ -16,13 +17,13 @@ export default function NotFound() {
   let homeLabel = 'Go to Home';
 
   if (role === 'SELLER') {
-    homeHref = '/seller/dashboard';
+    homeHref = sellerRoute('/dashboard');
     homeLabel = 'Go to Home';
   } else if (role === 'ADMIN' || role === 'SUPERADMIN') {
     homeHref = '/dashboard/admin';
     homeLabel = 'Go to Home';
   } else if (role === 'DELIVERY') {
-    homeHref = '/dashboard/delivery';
+    homeHref = riderRoute('/dashboard');
     homeLabel = 'Go to Home';
   }
 

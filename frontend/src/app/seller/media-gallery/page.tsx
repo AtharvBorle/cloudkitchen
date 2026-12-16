@@ -8,6 +8,7 @@ import {
   MediaGalleryData,
 } from "@/components/seller";
 import { getSellerDraft, saveSellerDraft, hydrateSellerDraftAsync } from "@/lib/seller-registration-store";
+import { sellerRoute } from "@/lib/portal-urls";
 
 function MediaGalleryContent() {
   const router = useRouter();
@@ -47,14 +48,14 @@ function MediaGalleryContent() {
       roomPhotos: data.roomPhotos,
     });
     if (isFromReview) {
-      router.push("/seller/confirm-registration");
+      router.push(sellerRoute("/seller/confirm-registration"));
     } else {
-      router.push("/seller/confirm-registration");
+      router.push(sellerRoute("/seller/confirm-registration"));
     }
   };
 
   const handleBack = () => {
-    router.push("/seller/legal-documents");
+    router.push(sellerRoute("/seller/legal-documents"));
   };
 
   return (

@@ -10,6 +10,7 @@ import PaginationControls from "../../common/PaginationControls";
 import styles from "./ResponsiveBooking.module.css";
 import { useSellerProfile, isGenericFallbackName } from "@/hooks/useSellerProfile";
 import { useSellerNotifications } from "@/hooks/useSellerNotifications";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export type BookingStatusTab = "Requested" | "Confirmed" | "Paid";
 
@@ -65,7 +66,7 @@ export const ResponsiveBooking: React.FC<ResponsiveBookingProps> = ({
     if (onViewDetails) {
       onViewDetails(booking);
     } else {
-      router.push(`/seller/booking/details?bookingId=${encodeURIComponent(booking.id)}`);
+      router.push(sellerRoute(`/seller/booking/details?bookingId=${encodeURIComponent(booking.id)}`));
     }
   };
 
@@ -157,7 +158,7 @@ export const ResponsiveBooking: React.FC<ResponsiveBookingProps> = ({
             >
               <MenuIcon size={24} />
             </button>
-            <Link href="/seller/dashboard" className={styles.headerLogoLink} title="Neo Cloud Bites">
+            <Link href={sellerRoute("/seller/dashboard")} className={styles.headerLogoLink} title="Neo Cloud Bites">
               <div className={styles.headerLogoWrapper}>
                 <Image
                   src="/images/logo-nav.png"
@@ -176,7 +177,7 @@ export const ResponsiveBooking: React.FC<ResponsiveBookingProps> = ({
           <button
             type="button"
             className={styles.iconButton}
-            onClick={() => router.push("/seller/notifications")}
+            onClick={() => router.push(sellerRoute("/seller/notifications"))}
             aria-label="Notifications"
             title="Notifications"
           >

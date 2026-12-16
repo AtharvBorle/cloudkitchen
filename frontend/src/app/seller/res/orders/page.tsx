@@ -8,6 +8,7 @@ import ResponsiveSellerOrders, {
 import { fetchApi } from "@/lib/fetch-api";
 import { useRealtimeStream } from "@/hooks/useRealtimeStream";
 import { playNewOrderChime } from "@/lib/audio-chime";
+import { sellerRoute } from "@/lib/portal-urls";
 
 function ResponsiveSellerOrdersContent() {
   const router = useRouter();
@@ -169,7 +170,7 @@ function ResponsiveSellerOrdersContent() {
       onAccept={handleAcceptOrder}
       onReject={handleRejectOrder}
       onOrderClick={(order) => {
-        router.push(`/seller/orders/details?orderId=${encodeURIComponent(order.id)}&from=orders`);
+        router.push(sellerRoute(`/seller/orders/details?orderId=${encodeURIComponent(order.id)}&from=orders`));
       }}
     />
   );

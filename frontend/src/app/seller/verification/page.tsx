@@ -4,6 +4,7 @@ import React, { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { SellerLayout } from "@/components/seller/seller-layout";
 import { VerificationStatus } from "@/components/seller/verification-status";
+import { sellerRoute } from "@/lib/portal-urls";
 
 function VerificationContent() {
   const searchParams = useSearchParams();
@@ -17,7 +18,7 @@ export default function VerificationPage() {
       activeSidebarItem="verification"
       pageTitle="Verification"
       mobileTitle="Verification"
-      backHref="/seller/registration-submitted"
+      backHref={sellerRoute("/seller/registration-submitted")}
     >
       <Suspense fallback={<div style={{ padding: "40px", textAlign: "center" }}>Loading...</div>}>
         <VerificationContent />

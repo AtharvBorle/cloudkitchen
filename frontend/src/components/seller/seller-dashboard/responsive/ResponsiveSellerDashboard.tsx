@@ -23,6 +23,7 @@ import styles from "./ResponsiveSellerDashboard.module.css";
 import { useSellerProfile, isGenericFallbackName } from "@/hooks/useSellerProfile";
 import { useSellerNotifications } from "@/hooks/useSellerNotifications";
 import { useRoomModule } from "@/context/RoomModuleContext";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export interface ResponsiveOrderSummary {
   id: string;
@@ -95,7 +96,7 @@ export const ResponsiveSellerDashboard: React.FC<ResponsiveSellerDashboardProps>
     if (seller.authStatus === "authenticated") {
       const vStatus = seller.profile?.verificationStatus;
       if (vStatus === "PENDING" || vStatus === "REVISION" || vStatus === "REJECTED") {
-        router.replace("/seller/verification-status");
+        router.replace(sellerRoute("/seller/verification-status"));
       }
     }
   }, [seller.authStatus, seller.profile?.verificationStatus, router]);
@@ -144,7 +145,7 @@ export const ResponsiveSellerDashboard: React.FC<ResponsiveSellerDashboardProps>
     if (onNotificationClick) {
       onNotificationClick();
     } else {
-      router.push("/seller/notifications");
+      router.push(sellerRoute("/seller/notifications"));
     }
   };
 
@@ -207,7 +208,7 @@ export const ResponsiveSellerDashboard: React.FC<ResponsiveSellerDashboardProps>
             >
               <Menu size={24} />
             </button>
-            <Link href="/seller/dashboard" className={styles.headerLogoLink} title="Neo Cloud Bites">
+            <Link href={sellerRoute("/seller/dashboard")} className={styles.headerLogoLink} title="Neo Cloud Bites">
               <div className={styles.headerLogoWrapper}>
                 <Image
                   src="/images/logo-nav.png"
@@ -461,7 +462,7 @@ export const ResponsiveSellerDashboard: React.FC<ResponsiveSellerDashboardProps>
                 </span>
               )}
             </div>
-            <Link href="/seller/orders" className={styles.viewAllLink}>
+            <Link href={sellerRoute("/seller/orders")} className={styles.viewAllLink}>
               View all
               <ChevronRight size={14} />
             </Link>
