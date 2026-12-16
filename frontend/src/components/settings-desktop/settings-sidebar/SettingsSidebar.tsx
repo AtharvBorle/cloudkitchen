@@ -55,7 +55,7 @@ export const SettingsSidebar: React.FC<SettingsSidebarProps> = ({
     if (pathname?.startsWith("/order-history-desktop") || pathname?.startsWith("/order-history")) return "order-history";
     if (pathname?.startsWith("/support/tickets") || pathname === "/dashboard/user/support") return "support-tickets";
     if (pathname?.startsWith("/support") || pathname?.startsWith("/faq")) return "help-faq";
-    if (pathname?.startsWith("/terms") || pathname?.startsWith("/tc") || pathname?.startsWith("/terms-and-conditions")) return "terms";
+    if (pathname?.startsWith("/terms") || pathname?.startsWith("/tc") || pathname?.startsWith("/terms-and-conditions") || pathname?.startsWith("/termsandcondition")) return "terms";
     if (pathname?.startsWith("/privacy")) return "privacy";
     if (pathname?.startsWith("/rate")) return "rate";
     return "general-overview";
@@ -84,9 +84,9 @@ export const SettingsSidebar: React.FC<SettingsSidebarProps> = ({
       } else if (tabId === "help-faq") {
         router.push("/support");
       } else if (tabId === "terms") {
-        router.push("/terms");
+        router.push("/termsandcondition");
       } else if (tabId === "privacy") {
-        router.push("/privacy");
+        router.push("/privacypolicy");
       } else if (tabId === "rate") {
         router.push("/rate-app");
       }

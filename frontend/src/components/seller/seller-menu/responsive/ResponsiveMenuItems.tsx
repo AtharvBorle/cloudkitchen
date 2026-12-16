@@ -11,6 +11,7 @@ import {
 } from "@/lib/item-timing";
 import DishAddonsSelector, { SelectedAddonItem } from "../addons/DishAddonsSelector";
 import styles from "./ResponsiveMenuItems.module.css";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export interface ResponsiveVariantItem {
   id: string;
@@ -156,7 +157,7 @@ export const ResponsiveMenuItems: React.FC<ResponsiveMenuItemsProps> = ({
     } else if (typeof window !== "undefined" && window.history.length > 1) {
       router.back();
     } else {
-      router.push("/seller/menu");
+      router.push(sellerRoute("/seller/menu"));
     }
   };
 
@@ -328,7 +329,7 @@ export const ResponsiveMenuItems: React.FC<ResponsiveMenuItemsProps> = ({
     if (onSave) {
       onSave(data);
     } else {
-      router.push("/seller/menu");
+      router.push(sellerRoute("/seller/menu"));
     }
   };
 
@@ -353,7 +354,7 @@ export const ResponsiveMenuItems: React.FC<ResponsiveMenuItemsProps> = ({
           <button
             type="button"
             className={styles.iconButton}
-            onClick={() => router.push("/seller/notifications")}
+            onClick={() => router.push(sellerRoute("/seller/notifications"))}
             aria-label="Notifications"
             title="Notifications"
           >

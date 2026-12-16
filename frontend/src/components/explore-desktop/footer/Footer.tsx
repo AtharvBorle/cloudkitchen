@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -16,9 +16,17 @@ import {
 import styles from "./Footer.module.css";
 import logoImg from "@/components/navbar/logo-nav.png";
 import { useRoomModule } from "@/context/RoomModuleContext";
+import { getCrossPortalUrl } from "@/lib/portal-urls";
 
 export const Footer: React.FC = () => {
   const { isRoomEnabled } = useRoomModule();
+  const [portalHost, setPortalHost] = useState<string>("");
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      setPortalHost(window.location.host);
+    }
+  }, []);
 
   return (
     <footer className={styles.footerWrapper} role="contentinfo" aria-label="Neo Cloud Bites Footer">
@@ -94,9 +102,14 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
-                <Link href="/seller-onboarding" className={styles.footerLink}>
+                <a href={getCrossPortalUrl("seller", "/registration", portalHost)} className={styles.footerLink}>
                   Partner With Us (Seller)
-                </Link>
+                </a>
+              </li>
+              <li>
+                <a href={getCrossPortalUrl("rider", "/login", portalHost)} className={styles.footerLink}>
+                  Rider Partner Login
+                </a>
               </li>
               <li>
                 <Link href="/rate-app" className={styles.footerLink}>
@@ -127,12 +140,16 @@ export const Footer: React.FC = () => {
                 <span>Kothrud, Pune, Maharashtra 411038</span>
               </li>
               <li className={styles.legalLinksRow}>
-                <Link href="/terms" className={styles.footerSubLink}>
-                  Terms of Service
+                <Link href="/termsandcondition" className={styles.footerSubLink}>
+                  Terms &amp; Conditions
                 </Link>
                 <span className={styles.linkDot}>•</span>
-                <Link href="/privacy" className={styles.footerSubLink}>
+                <Link href="/privacypolicy" className={styles.footerSubLink}>
                   Privacy Policy
+                </Link>
+                <span className={styles.linkDot}>•</span>
+                <Link href="/legal" className={styles.footerSubLink}>
+                  All Policies
                 </Link>
               </li>
             </ul>

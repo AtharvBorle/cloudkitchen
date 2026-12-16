@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Phone, Bed, Calendar, CheckCircle2, XCircle, Bell, User } from "lucide-react";
 import styles from "./ResponsiveBookingDetails.module.css";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export type BookingProgressStep =
   | "Requested"
@@ -80,7 +81,7 @@ export const ResponsiveBookingDetails: React.FC<
     } else if (typeof window !== "undefined" && window.history.length > 1) {
       router.back();
     } else {
-      router.push("/seller/booking");
+      router.push(sellerRoute("/seller/booking"));
     }
   };
 
@@ -133,7 +134,7 @@ export const ResponsiveBookingDetails: React.FC<
           <button
             type="button"
             className={styles.iconButton}
-            onClick={() => router.push("/seller/notifications")}
+            onClick={() => router.push(sellerRoute("/seller/notifications"))}
             aria-label="Notifications"
             title="Notifications"
           >

@@ -6,6 +6,7 @@ import ResponsiveDelivery, {
   ResponsiveRiderItem,
 } from "@/components/seller/delivery/responsive/ResponsiveDelivery";
 import { fetchApi } from "@/lib/fetch-api";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export default function ResponsiveDeliveryPage() {
   const router = useRouter();
@@ -85,7 +86,7 @@ export default function ResponsiveDeliveryPage() {
       totalOutstanding={totalOutstandingStr}
       cashCollectedToday={cashCollectedTodayStr}
       riders={mappedRiders}
-      onSelectRider={(rider) => router.push(`/seller/delivery/handover?riderId=${rider.id}`)}
+      onSelectRider={(rider) => router.push(sellerRoute(`/seller/delivery/handover?riderId=${rider.id}`))}
     />
   );
 }

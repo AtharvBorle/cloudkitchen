@@ -12,6 +12,7 @@ import {
   formatRoomLocationComment,
 } from "@/lib/room-location-helper";
 import { useRoomModule } from "@/context/RoomModuleContext";
+import { sellerRoute } from "@/lib/portal-urls";
 
 const DEFAULT_AMENITIES: ResponsiveAmenity[] = [
   { id: "wifi", name: "WiFi", selected: false },
@@ -27,7 +28,7 @@ function RoomAddEditContent() {
 
   useEffect(() => {
     if (!isRoomEnabled) {
-      router.replace("/seller/dashboard");
+      router.replace(sellerRoute("/seller/dashboard"));
     }
   }, [isRoomEnabled, router]);
 
@@ -284,7 +285,7 @@ function RoomAddEditContent() {
         return;
       }
 
-      router.push("/seller/rooms");
+      router.push(sellerRoute("/seller/rooms"));
     } catch (err: any) {
       console.error(isEditMode ? "Error updating room:" : "Error creating room:", err);
       alert(err.message || (isEditMode ? "Error updating room" : "Error creating room"));
@@ -301,7 +302,7 @@ function RoomAddEditContent() {
         method: "DELETE",
       });
       if (res.ok) {
-        router.push("/seller/rooms");
+        router.push(sellerRoute("/seller/rooms"));
       } else {
         const err = await res.json().catch(() => ({}));
         alert(err.message || "Failed to delete room");
@@ -344,7 +345,7 @@ function RoomAddEditContent() {
       isSaving={saving}
       onSave={handleSave}
       onDelete={isEditMode ? handleDelete : undefined}
-      onBack={() => router.push("/seller/rooms")}
+      onBack={() => router.push(sellerRoute("/seller/rooms"))}
     />
   );
 }

@@ -1,11 +1,13 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { CheckCircle2, AlertCircle, Loader2, Laptop, Smartphone, Trash2, X } from "lucide-react";
+import Link from "next/link";
+import { CheckCircle2, AlertCircle, Loader2, Laptop, Smartphone, Trash2, X, FileText, ChevronRight } from "lucide-react";
 import { signOut } from "next-auth/react";
 import { performLogout } from "@/lib/logout";
 import { PasswordInput } from "@/components/common/PasswordInput/PasswordInput";
 import { fetchApi } from "@/lib/fetch-api";
+import { sellerRoute } from "@/lib/portal-urls";
 import styles from "./SellerSecuritySettings.module.css";
 
 export interface LoginSessionItem {
@@ -806,6 +808,59 @@ export interface SellerSecuritySettingsProps {
   className?: string;
 }
 
+export const SellerLegalPoliciesCard: React.FC<{ className?: string }> = ({ className = "" }) => {
+  const [host, setHost] = useState("");
+  useEffect(() => {
+    if (typeof window !== "undefined") setHost(window.location.host);
+  }, []);
+
+  const links = [
+    { label: "Seller Agreement (Terms & Conditions)", href: sellerRoute("/termsandcondition", host) },
+    { label: "Privacy Policy - Seller App", href: sellerRoute("/privacypolicy", host) },
+    { label: "Account Deletion & Data Rights", href: sellerRoute("/account-deletion", host) },
+    { label: "All Seller Legal Policies", href: sellerRoute("/legal", host) },
+  ];
+
+  return (
+    <div className={`${styles.card} ${className}`}>
+      <div className={styles.cardHeader}>
+        <h3 className={styles.cardTitle}>Legal Agreements &amp; Policies</h3>
+        <p className={styles.cardSubtitle}>
+          Review your Seller Agreement, privacy notices, subscription billing rules, and data rights.
+        </p>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "10px", marginTop: "12px" }}>
+        {links.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "8px",
+              padding: "10px 12px",
+              borderRadius: "10px",
+              border: "1px solid #E2E8F0",
+              backgroundColor: "#F8FAFC",
+              color: "#0F172A",
+              textDecoration: "none",
+              fontSize: "0.84rem",
+              fontWeight: 600,
+            }}
+          >
+            <span style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
+              <FileText size={15} color="#EA580C" />
+              <span>{item.label}</span>
+            </span>
+            <ChevronRight size={15} color="#64748B" />
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+};
+
 export const SellerSecuritySettings: React.FC<SellerSecuritySettingsProps> = ({
   passwords,
   onPasswordChange,
@@ -819,6 +874,7 @@ export const SellerSecuritySettings: React.FC<SellerSecuritySettingsProps> = ({
         confirmPassword={passwords?.confirm}
         onPasswordChange={onPasswordChange}
       />
+      <SellerLegalPoliciesCard />
       <SellerDeleteAccountCard />
     </div>
   );

@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Bell, Search, ChevronDown, ChevronRight } from "lucide-react";
 import styles from "./FAQ.module.css";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export interface FAQItem {
   id: string;
@@ -72,7 +73,7 @@ export const FAQ: React.FC<FAQProps> = ({
     } else if (typeof window !== "undefined" && window.history.length > 1) {
       router.back();
     } else {
-      router.push("/seller/dashboard");
+      router.push(sellerRoute("/seller/dashboard"));
     }
   };
 
@@ -122,7 +123,7 @@ export const FAQ: React.FC<FAQProps> = ({
               if (onNotificationClick) {
                 onNotificationClick();
               } else {
-                router.push("/seller/notifications");
+                router.push(sellerRoute("/seller/notifications"));
               }
             }}
             aria-label="Notifications"

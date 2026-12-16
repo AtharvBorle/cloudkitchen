@@ -6,6 +6,7 @@ import ResponsiveSellerOrdersDetails from "@/components/seller/seller-orders/res
 import { formatOrderDeliveryAddress } from "@/components/seller/seller-orders/SellerOrders";
 import { fetchApi } from "@/lib/fetch-api";
 import { getOrderBreakdown } from "@/lib/tax-calculator";
+import { sellerRoute } from "@/lib/portal-urls";
 
 function DetailsContent() {
   const router = useRouter();
@@ -19,11 +20,11 @@ function DetailsContent() {
 
   const handleBack = () => {
     if (from === "dashboard") {
-      router.push("/seller/res/dashboard");
+      router.push(sellerRoute("/seller/res/dashboard"));
       return;
     }
     if (from === "orders") {
-      router.push("/seller/res/orders");
+      router.push(sellerRoute("/seller/res/orders"));
       return;
     }
     if (typeof document !== "undefined" && document.referrer) {
@@ -31,14 +32,14 @@ function DetailsContent() {
         document.referrer.includes("/seller/res/dashboard") ||
         document.referrer.includes("/seller/dashboard")
       ) {
-        router.push("/seller/res/dashboard");
+        router.push(sellerRoute("/seller/res/dashboard"));
         return;
       }
       if (
         document.referrer.includes("/seller/orders") ||
         document.referrer.includes("/seller/res/orders")
       ) {
-        router.push("/seller/res/orders");
+        router.push(sellerRoute("/seller/res/orders"));
         return;
       }
     }
@@ -47,12 +48,12 @@ function DetailsContent() {
       router.back();
       setTimeout(() => {
         if (window.location.pathname === prevPath) {
-          router.push("/seller/res/dashboard");
+          router.push(sellerRoute("/seller/res/dashboard"));
         }
       }, 200);
       return;
     }
-    router.push("/seller/res/dashboard");
+    router.push(sellerRoute("/seller/res/dashboard"));
   };
 
   useEffect(() => {

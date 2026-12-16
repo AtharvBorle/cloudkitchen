@@ -15,6 +15,7 @@ import { getRemainingSeconds, formatOrderDeliveryAddress } from "../seller-order
 import RejectOrderModal from "../seller-orders/RejectOrderModal";
 import ToastNotification from "../seller-orders/ToastNotification";
 import styles from "./OrderDefault.module.css";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export interface OrderItemAddon {
   id?: string;
@@ -505,7 +506,7 @@ export const OrderDefault: React.FC<OrderDefaultProps> = ({
                 The requested order could not be located or has expired.
               </p>
               <Link
-                href="/seller/orders"
+                href={sellerRoute("/seller/orders")}
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
@@ -977,9 +978,7 @@ export const OrderDefault: React.FC<OrderDefaultProps> = ({
                       type="button"
                       className={styles.acceptBtn}
                       onClick={() =>
-                        router.push(
-                          `/seller/orders/assign-rider?orderId=${encodeURIComponent(activeOrderData.id || currentOrderId)}`
-                        )
+                        router.push(sellerRoute(`/seller/orders/assign-rider?orderId=${encodeURIComponent(activeOrderData.id || currentOrderId)}`))
                       }
                     >
                       Assign Delivery Rider →
@@ -1009,9 +1008,7 @@ export const OrderDefault: React.FC<OrderDefaultProps> = ({
                       type="button"
                       className={styles.rejectBtn}
                       onClick={() =>
-                        router.push(
-                          `/seller/orders/assign-rider?orderId=${encodeURIComponent(activeOrderData.id || currentOrderId)}`
-                        )
+                        router.push(sellerRoute(`/seller/orders/assign-rider?orderId=${encodeURIComponent(activeOrderData.id || currentOrderId)}`))
                       }
                     >
                       Reassign Rider

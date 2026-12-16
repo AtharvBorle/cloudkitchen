@@ -20,6 +20,7 @@ import { useSellerProfile } from "@/hooks/useSellerProfile";
 import { useRoomModule } from "@/context/RoomModuleContext";
 import { fetchApi } from "@/lib/fetch-api";
 import styles from "./ResSellerPayment.module.css";
+import { sellerRoute } from "@/lib/portal-urls";
 
 interface PlanItem {
   id: string;
@@ -226,7 +227,7 @@ export default function ResponsiveSellerPayment() {
           window.dispatchEvent(new Event("subscription-updated"));
         }
         alert("Subscription activated successfully!");
-        router.push("/seller/dashboard");
+        router.push(sellerRoute("/seller/dashboard"));
         setIsProcessingPayment(false);
         return;
       }
@@ -262,7 +263,7 @@ export default function ResponsiveSellerPayment() {
               window.dispatchEvent(new Event("subscription-updated"));
             }
             alert("Subscription activated successfully!");
-            router.push("/seller/dashboard");
+            router.push(sellerRoute("/seller/dashboard"));
           } else {
             alert("Payment verification failed");
           }

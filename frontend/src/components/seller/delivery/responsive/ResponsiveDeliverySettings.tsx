@@ -6,6 +6,7 @@ import { ChevronLeft, CheckCircle2, Bell, Truck } from "lucide-react";
 import { fetchApi } from "@/lib/fetch-api";
 import { useSellerProfile, updateCachedProfile } from "@/hooks/useSellerProfile";
 import styles from "./ResponsiveDeliverySettings.module.css";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export interface DeliverySettingsData {
   deliveryRadiusKm: number;
@@ -87,7 +88,7 @@ export const ResponsiveDeliverySettings: React.FC<
     if (onBack) {
       onBack();
     } else {
-      router.push("/seller/delivery");
+      router.push(sellerRoute("/seller/delivery"));
     }
   };
 
@@ -139,7 +140,7 @@ export const ResponsiveDeliverySettings: React.FC<
     } else {
       showToast("Delivery settings saved successfully!");
       setTimeout(() => {
-        router.push("/seller/delivery");
+        router.push(sellerRoute("/seller/delivery"));
       }, 900);
     }
     setIsSaving(false);
@@ -165,7 +166,7 @@ export const ResponsiveDeliverySettings: React.FC<
           <button
             type="button"
             className={styles.iconButton}
-            onClick={() => router.push("/seller/notifications")}
+            onClick={() => router.push(sellerRoute("/seller/notifications"))}
             aria-label="Notifications"
             title="Notifications"
           >

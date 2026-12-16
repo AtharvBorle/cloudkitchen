@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { getSellerAppUrl } from "@/lib/emailService";
 import { db } from "@/lib/db";
 import jwt from "jsonwebtoken";
 import { successResponse, errorResponse } from "@/lib/api-response";
@@ -83,15 +84,11 @@ export async function POST(req: NextRequest) {
             }
         }
 
-        const baseUrl =
-            process.env.NEXT_PUBLIC_APP_URL ||
-            process.env.APP_URL ||
-            process.env.FRONTEND_URL ||
-            "https://neocloudbites.com";
+        const sellerBaseUrl = getSellerAppUrl();
 
         const checkoutUrl = matchedPlan
-            ? `${baseUrl.replace(/\/$/, "")}/seller/payment?token=${encodeURIComponent(token)}&planId=${encodeURIComponent(matchedPlan.id)}`
-            : `${baseUrl.replace(/\/$/, "")}/seller/payment?token=${encodeURIComponent(token)}`;
+            ? `${sellerBaseUrl.replace(/\/$/, "")}/payment?token=${encodeURIComponent(token)}&planId=${encodeURIComponent(matchedPlan.id)}`
+            : `${sellerBaseUrl.replace(/\/$/, "")}/payment?token=${encodeURIComponent(token)}`;
 
         return successResponse({
             checkoutUrl,

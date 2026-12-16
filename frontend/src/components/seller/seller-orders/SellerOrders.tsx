@@ -49,6 +49,7 @@ import {
   MealSlotDefinition,
 } from "@/lib/meal-slots";
 import styles from "./SellerOrders.module.css";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export const ORDER_EXPIRY_MS = 5 * 60 * 1000; // 5 minutes
 
@@ -201,7 +202,7 @@ function OrderRedirectHandler() {
   useEffect(() => {
     const targetOrderId = searchParams?.get("orderId") || searchParams?.get("id");
     if (targetOrderId) {
-      router.replace(`/seller/orders/details?orderId=${encodeURIComponent(targetOrderId)}`);
+      router.replace(sellerRoute(`/seller/orders/details?orderId=${encodeURIComponent(targetOrderId)}`));
     }
   }, [searchParams, router]);
 
@@ -1348,7 +1349,7 @@ export const SellerOrders: React.FC<SellerOrdersProps> = ({
                         <tr
                           key={order.id}
                           onClick={() => {
-                            router.push(`/seller/orders/details?orderId=${encodeURIComponent(order.id)}`);
+                            router.push(sellerRoute(`/seller/orders/details?orderId=${encodeURIComponent(order.id)}`));
                           }}
                           style={{ cursor: "pointer" }}
                           title="Click to view full order lifecycle & details"
@@ -1453,7 +1454,7 @@ export const SellerOrders: React.FC<SellerOrdersProps> = ({
                                   className={styles.assignBtn}
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    router.push(`/seller/orders/assign-rider?orderId=${encodeURIComponent(order.id)}`);
+                                    router.push(sellerRoute(`/seller/orders/assign-rider?orderId=${encodeURIComponent(order.id)}`));
                                   }}
                                   title="Assign delivery rider"
                                 >
@@ -1503,7 +1504,7 @@ export const SellerOrders: React.FC<SellerOrdersProps> = ({
                                 className={styles.detailsBtn}
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  router.push(`/seller/orders/details?orderId=${encodeURIComponent(order.id)}`);
+                                  router.push(sellerRoute(`/seller/orders/details?orderId=${encodeURIComponent(order.id)}`));
                                 }}
                                 title="View details"
                               >

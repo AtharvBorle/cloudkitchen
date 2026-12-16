@@ -23,6 +23,7 @@ import ResponsiveNavMenu from "../../nav/ResponsiveNavMenu";
 import { useSellerProfile, isGenericFallbackName } from "@/hooks/useSellerProfile";
 import { useSellerNotifications } from "@/hooks/useSellerNotifications";
 import styles from "./ResponsiveSellerSubscription.module.css";
+import { sellerRoute } from "@/lib/portal-urls";
 
 
 export type PlanStatus = "All" | "Active" | "Inactive" | "Draft";
@@ -163,7 +164,7 @@ export const ResponsiveSellerSubscription: React.FC<ResponsiveSellerSubscription
     } else if (typeof window !== "undefined" && window.history.length > 1) {
       router.back();
     } else {
-      router.push("/seller/dashboard");
+      router.push(sellerRoute("/seller/dashboard"));
     }
   };
 
@@ -171,7 +172,7 @@ export const ResponsiveSellerSubscription: React.FC<ResponsiveSellerSubscription
     if (onCreatePlan) {
       onCreatePlan();
     } else {
-      router.push("/seller/subscription/newPlan");
+      router.push(sellerRoute("/seller/subscription/newPlan"));
     }
   };
 
@@ -180,7 +181,7 @@ export const ResponsiveSellerSubscription: React.FC<ResponsiveSellerSubscription
     if (onEditPlan) {
       onEditPlan(plan);
     } else {
-      router.push(`/seller/subscription/editPlan?id=${plan.id}`);
+      router.push(sellerRoute(`/seller/subscription/editPlan?id=${plan.id}`));
     }
   };
 
@@ -317,7 +318,7 @@ export const ResponsiveSellerSubscription: React.FC<ResponsiveSellerSubscription
             >
               <MenuIcon size={24} />
             </button>
-            <Link href="/seller/dashboard" className={styles.headerLogoLink} title="Neo Cloud Bites">
+            <Link href={sellerRoute("/seller/dashboard")} className={styles.headerLogoLink} title="Neo Cloud Bites">
               <div className={styles.headerLogoWrapper}>
                 <Image
                   src="/images/logo-nav.png"
@@ -342,7 +343,7 @@ export const ResponsiveSellerSubscription: React.FC<ResponsiveSellerSubscription
             <button
               type="button"
               className={styles.iconButton}
-              onClick={() => router.push("/seller/notifications")}
+              onClick={() => router.push(sellerRoute("/seller/notifications"))}
               aria-label="Notifications"
               title="Notifications"
             >
@@ -369,7 +370,7 @@ export const ResponsiveSellerSubscription: React.FC<ResponsiveSellerSubscription
           {/* Quick Action Navigation Buttons */}
           <div style={{ marginBottom: "12px" }}>
             <Link
-              href="/seller/subscription/timings"
+              href={sellerRoute("/seller/subscription/timings")}
               style={{
                 display: "flex",
                 alignItems: "center",
@@ -790,7 +791,7 @@ export const ResponsiveSellerSubscription: React.FC<ResponsiveSellerSubscription
                 onClick={() => {
                   const targetId = selectedPlanPreview.id;
                   setSelectedPlanPreview(null);
-                  router.push(`/seller/subscription/editPlan?id=${targetId}`);
+                  router.push(sellerRoute(`/seller/subscription/editPlan?id=${targetId}`));
                 }}
               >
                 Edit Full Configuration

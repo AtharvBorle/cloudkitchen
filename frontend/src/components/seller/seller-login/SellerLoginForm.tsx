@@ -10,6 +10,7 @@ import { fetchApi } from "@/lib/fetch-api";
 import { updateCachedProfile } from "@/hooks/useSellerProfile";
 import { discardExistingSession } from "@/lib/logout";
 import { validateEmail } from "@/lib/email-validation";
+import { sellerRoute } from "@/lib/portal-urls";
 import styles from "./SellerLogin.module.css";
 
 export interface SellerLoginFormProps {
@@ -22,21 +23,33 @@ export interface SellerLoginFormProps {
 
 export const SellerLoginForm: React.FC<SellerLoginFormProps> = ({
   onSuccess,
-  onboardingHref = "/seller/registration",
-  forgotPasswordHref = "/auth/forgot-password?type=seller",
-  termsHref = "/terms",
-  privacyHref = "/privacy",
+  onboardingHref,
+  forgotPasswordHref,
+  termsHref,
+  privacyHref,
 }) => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { data: session, status: authStatus } = useSession();
+  const [host, setHost] = useState("");
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      setHost(window.location.host);
+    }
+  }, []);
+
+  const resolvedOnboardingHref = onboardingHref || sellerRoute("/registration", host);
+  const resolvedForgotPasswordHref = forgotPasswordHref || sellerRoute("/forgot-password?type=seller", host);
+  const resolvedTermsHref = termsHref || sellerRoute("/termsandcondition", host);
+  const resolvedPrivacyHref = privacyHref || sellerRoute("/privacypolicy", host);
 
   useEffect(() => {
     if (authStatus === "authenticated" && session?.user?.role === "SELLER") {
       const explicitCallback = searchParams?.get("callbackUrl");
-      router.replace(explicitCallback || "/seller/dashboard");
+      router.replace(explicitCallback || sellerRoute("/dashboard", host));
     }
-  }, [authStatus, session, router, searchParams]);
+  }, [authStatus, session, router, searchParams, host]);
 
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -127,30 +140,30 @@ export const SellerLoginForm: React.FC<SellerLoginFormProps> = ({
               const explicitCallback = searchParams?.get("callbackUrl");
 
               if (vStatus === "APPROVED") {
-                router.replace(explicitCallback || "/seller/dashboard");
+                router.replace(explicitCallback || sellerRoute("/dashboard", host));
               } else if (vStatus === "REVISION") {
                 router.replace(
-                  explicitCallback && explicitCallback.startsWith("/seller/revision")
+                  explicitCallback && explicitCallback.includes("/revision")
                     ? explicitCallback
-                    : "/seller/revision"
+                    : sellerRoute("/revision", host)
                 );
               } else if (vStatus === "REJECTED" || vStatus === "PENDING") {
                 router.replace(
                   explicitCallback &&
-                    (explicitCallback.startsWith("/seller/verification") ||
-                      explicitCallback.startsWith("/seller/registration"))
+                    (explicitCallback.includes("/verification") ||
+                      explicitCallback.includes("/registration"))
                     ? explicitCallback
-                    : "/seller/verification-status"
+                    : sellerRoute("/verification-status", host)
                 );
               } else {
-                router.replace(explicitCallback || "/seller/verification-status");
+                router.replace(explicitCallback || sellerRoute("/verification-status", host));
               }
             } else {
-              router.replace("/seller/registration");
+              router.replace(sellerRoute("/registration", host));
             }
           } catch (routeErr) {
             console.error("Post-login status check error:", routeErr);
-            router.replace("/seller/verification-status");
+            router.replace(sellerRoute("/verification-status", host));
           }
         }
       }
@@ -165,8 +178,8 @@ export const SellerLoginForm: React.FC<SellerLoginFormProps> = ({
     <section className={styles.formColumn} aria-label="Owner sign in form">
       {/* Top Header Row */}
       <div className={styles.topNav}>
-        <span className={styles.topNavText}>New to Neo Cloud Room?</span>
-        <Link href={onboardingHref} className={styles.onboardingBtn}>
+        <span className={styles.topNavText}>New to NeoCloudBites?</span>
+        <Link href={resolvedOnboardingHref} className={styles.onboardingBtn}>
           Start Onboarding
         </Link>
       </div>
@@ -245,7 +258,7 @@ export const SellerLoginForm: React.FC<SellerLoginFormProps> = ({
 
             {/* Forgot Password Link */}
             <div className={styles.optionsRow} style={{ justifyContent: "flex-end" }}>
-              <Link href={forgotPasswordHref} className={styles.forgotPasswordLink}>
+              <Link href={resolvedForgotPasswordHref} className={styles.forgotPasswordLink}>
                 Forgot Password?
               </Link>
             </div>
@@ -273,11 +286,11 @@ export const SellerLoginForm: React.FC<SellerLoginFormProps> = ({
       <footer className={styles.formFooter}>
         <p className={styles.legalText}>
           By signing in, you agree to our{" "}
-          <Link href={termsHref} className={styles.legalLink}>
-            Owner Terms of Service
+          <Link href={resolvedTermsHref} className={styles.legalLink}>
+            Seller Agreement
           </Link>{" "}
           and{" "}
-          <Link href={privacyHref} className={styles.legalLink}>
+          <Link href={resolvedPrivacyHref} className={styles.legalLink}>
             Privacy Policy
           </Link>
         </p>

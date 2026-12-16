@@ -16,6 +16,7 @@ import {
 } from "@/lib/seller-registration-store";
 import { fetchApi } from "@/lib/fetch-api";
 import { discardExistingSession } from "@/lib/logout";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export default function ConfirmRegistrationPage() {
   const router = useRouter();
@@ -245,7 +246,7 @@ export default function ConfirmRegistrationPage() {
   };
 
   const handleBack = () => {
-    router.push("/seller/media-gallery");
+    router.push(sellerRoute("/seller/media-gallery"));
   };
 
   return (

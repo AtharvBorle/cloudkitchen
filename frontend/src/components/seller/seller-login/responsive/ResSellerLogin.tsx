@@ -11,6 +11,7 @@ import { fetchApi } from "@/lib/fetch-api";
 import { updateCachedProfile } from "@/hooks/useSellerProfile";
 import { discardExistingSession } from "@/lib/logout";
 import { validateEmail } from "@/lib/email-validation";
+import { sellerRoute } from "@/lib/portal-urls";
 import styles from "./ResSellerLogin.module.css";
 
 export interface ResSellerLoginProps {
@@ -23,21 +24,33 @@ export interface ResSellerLoginProps {
 
 export const ResSellerLogin: React.FC<ResSellerLoginProps> = ({
   onSuccess,
-  onboardingHref = "/seller/registration",
-  forgotPasswordHref = "/auth/forgot-password?type=seller",
-  termsHref = "/seller/tc",
-  privacyHref = "/privacy",
+  onboardingHref,
+  forgotPasswordHref,
+  termsHref,
+  privacyHref,
 }) => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { data: session, status: authStatus } = useSession();
+  const [host, setHost] = useState("");
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      setHost(window.location.host);
+    }
+  }, []);
+
+  const resolvedOnboardingHref = onboardingHref || sellerRoute("/registration", host);
+  const resolvedForgotPasswordHref = forgotPasswordHref || sellerRoute("/forgot-password?type=seller", host);
+  const resolvedTermsHref = termsHref || sellerRoute("/termsandcondition", host);
+  const resolvedPrivacyHref = privacyHref || sellerRoute("/privacypolicy", host);
 
   useEffect(() => {
     if (authStatus === "authenticated" && session?.user?.role === "SELLER") {
       const explicitCallback = searchParams?.get("callbackUrl");
-      router.replace(explicitCallback || "/seller/res/dashboard");
+      router.replace(explicitCallback || sellerRoute("/res/dashboard", host));
     }
-  }, [authStatus, session, router, searchParams]);
+  }, [authStatus, session, router, searchParams, host]);
 
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -128,30 +141,30 @@ export const ResSellerLogin: React.FC<ResSellerLoginProps> = ({
               const explicitCallback = searchParams?.get("callbackUrl");
 
               if (vStatus === "APPROVED") {
-                router.push(explicitCallback || "/seller/res/dashboard");
+                router.push(explicitCallback || sellerRoute("/res/dashboard", host));
               } else if (vStatus === "REVISION") {
                 router.push(
-                  explicitCallback && explicitCallback.startsWith("/seller/revision")
+                  explicitCallback && explicitCallback.includes("/revision")
                     ? explicitCallback
-                    : "/seller/revision"
+                    : sellerRoute("/revision", host)
                 );
               } else if (vStatus === "REJECTED" || vStatus === "PENDING") {
                 router.push(
                   explicitCallback &&
-                    (explicitCallback.startsWith("/seller/verification") ||
-                      explicitCallback.startsWith("/seller/registration"))
+                    (explicitCallback.includes("/verification") ||
+                      explicitCallback.includes("/registration"))
                     ? explicitCallback
-                    : "/seller/verification-status"
+                    : sellerRoute("/verification-status", host)
                 );
               } else {
-                router.push(explicitCallback || "/seller/verification-status");
+                router.push(explicitCallback || sellerRoute("/verification-status", host));
               }
             } else {
-              router.push("/seller/registration");
+              router.push(sellerRoute("/registration", host));
             }
           } catch (routeErr) {
             console.error("Post-login status check error:", routeErr);
-            router.push("/seller/verification-status");
+            router.push(sellerRoute("/verification-status", host));
           }
         }
       }
@@ -253,7 +266,7 @@ export const ResSellerLogin: React.FC<ResSellerLoginProps> = ({
 
           {/* Forgot Password Link */}
           <div className={styles.optionsRow} style={{ justifyContent: "flex-end" }}>
-            <Link href={forgotPasswordHref} className={styles.forgotPasswordLink}>
+            <Link href={resolvedForgotPasswordHref} className={styles.forgotPasswordLink}>
               Forgot Password?
             </Link>
           </div>
@@ -282,7 +295,7 @@ export const ResSellerLogin: React.FC<ResSellerLoginProps> = ({
             <span className={styles.dividerText}>New to Neo Cloud Room?</span>
           </div>
 
-          <Link href={onboardingHref} className={styles.onboardingBtn}>
+          <Link href={resolvedOnboardingHref} className={styles.onboardingBtn}>
             Start Onboarding
           </Link>
         </div>
@@ -291,11 +304,11 @@ export const ResSellerLogin: React.FC<ResSellerLoginProps> = ({
         <footer className={styles.footerArea}>
           <p className={styles.legalText}>
             By signing in, you agree to our{" "}
-            <Link href={termsHref} className={styles.legalLink}>
-              Owner Terms of Service
+            <Link href={resolvedTermsHref} className={styles.legalLink}>
+              Seller Agreement
             </Link>{" "}
             and{" "}
-            <Link href={privacyHref} className={styles.legalLink}>
+            <Link href={resolvedPrivacyHref} className={styles.legalLink}>
               Privacy Policy
             </Link>
           </p>

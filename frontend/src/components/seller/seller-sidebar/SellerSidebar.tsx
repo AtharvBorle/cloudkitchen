@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ClipboardList, ShieldCheck, Lock } from "lucide-react";
 import { useSellerProfile } from "@/hooks/useSellerProfile";
+import { normalizePortalPathname, sellerRoute } from "@/lib/portal-urls";
 import styles from "./SellerSidebar.module.css";
 
 export interface SellerSidebarProps {
@@ -18,30 +19,39 @@ export const SellerSidebar: React.FC<SellerSidebarProps> = ({
   const pathname = usePathname();
   const seller = useSellerProfile();
   const isRejected = seller.profile?.verificationStatus === "REJECTED";
+  const [host, setHost] = React.useState("");
+
+  React.useEffect(() => {
+    if (typeof window !== "undefined") {
+      setHost(window.location.host);
+    }
+  }, []);
+
+  const normPath = normalizePortalPathname(pathname, host);
 
   // Determine active item based on prop or pathname
   const isVerification =
     activeItem === "verification" ||
     (!activeItem &&
-      (pathname?.includes("/seller/verification") ||
-        pathname?.includes("/seller/revision")));
+      (normPath?.includes("/seller/verification") ||
+        normPath?.includes("/seller/revision")));
 
   const isRegistration =
     !isRejected &&
     (activeItem === "registration" ||
       (!isVerification &&
-        (pathname?.includes("/seller/registration") ||
-          pathname?.includes("/seller/account-information") ||
-          pathname?.includes("/seller/business-information") ||
-          pathname?.includes("/seller/legal-documents") ||
-          pathname?.includes("/seller/legal-information") ||
-          pathname?.includes("/seller/media-gallery") ||
-          pathname?.includes("/seller/media-information") ||
-          pathname?.includes("/seller/confirm-registration") ||
-          pathname?.includes("/seller/confirm-information") ||
-          pathname?.includes("/seller-onboarding") ||
-          !pathname ||
-          pathname === "/seller")));
+        (normPath?.includes("/seller/registration") ||
+          normPath?.includes("/seller/account-information") ||
+          normPath?.includes("/seller/business-information") ||
+          normPath?.includes("/seller/legal-documents") ||
+          normPath?.includes("/seller/legal-information") ||
+          normPath?.includes("/seller/media-gallery") ||
+          normPath?.includes("/seller/media-information") ||
+          normPath?.includes("/seller/confirm-registration") ||
+          normPath?.includes("/seller/confirm-information") ||
+          normPath?.includes("/seller-onboarding") ||
+          !normPath ||
+          normPath === "/seller")));
 
   return (
     <aside className={styles.sidebar}>
@@ -81,7 +91,7 @@ export const SellerSidebar: React.FC<SellerSidebarProps> = ({
           </div>
         ) : (
           <Link
-            href="/seller/registration"
+            href={sellerRoute("/registration", host)}
             className={`${styles.navItem} ${isRegistration ? styles.active : ""}`}
           >
             {isRegistration && <span className={styles.activeIndicator} />}
@@ -92,7 +102,7 @@ export const SellerSidebar: React.FC<SellerSidebarProps> = ({
 
         {/* Verification Item */}
         <Link
-          href="/seller/verification"
+          href={sellerRoute("/verification", host)}
           className={`${styles.navItem} ${isVerification ? styles.active : ""}`}
         >
           {isVerification && <span className={styles.activeIndicator} />}

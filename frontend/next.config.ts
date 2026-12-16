@@ -4,6 +4,10 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   allowedDevOrigins: [
     "localhost",
+    "*.localhost",
+    "seller.localhost",
+    "rider.localhost",
+    "*.neocloudbites.com",
     "127.0.0.1",
     "192.168.*",
     "192.168.*.*",
@@ -99,13 +103,8 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       {
-        source: "/tc",
-        destination: "/terms",
-        permanent: true,
-      },
-      {
         source: "/terms-and-conditions",
-        destination: "/terms",
+        destination: "/termsandcondition",
         permanent: true,
       },
       {

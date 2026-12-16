@@ -33,6 +33,7 @@ import {
 } from "@/lib/room-location-helper";
 import { getPincodeCoordinates } from "@/lib/geo-distance";
 import { reverseGeocodeCoords, geocodeAddressQuery } from "@/lib/google-maps";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export interface AmenityItem {
   id: string;
@@ -698,7 +699,7 @@ export default function RoomConfigCanvas({
       setToastMessage(isEditMode ? "Room updated successfully!" : "Room configuration saved successfully!");
       setTimeout(() => {
         setToastMessage(null);
-        router.push("/seller/rooms");
+        router.push(sellerRoute("/seller/rooms"));
       }, 1000);
     } catch (err: any) {
       console.error("Error saving room:", err);
@@ -711,7 +712,7 @@ export default function RoomConfigCanvas({
     if (onCancel) {
       onCancel();
     } else {
-      router.push("/seller/rooms");
+      router.push(sellerRoute("/seller/rooms"));
     }
   };
 

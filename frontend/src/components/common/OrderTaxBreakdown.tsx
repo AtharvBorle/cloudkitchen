@@ -8,6 +8,7 @@ import {
   cleanNumericPrice, 
   TaxCalculationResult 
 } from "@/lib/tax-calculator";
+import { getPortalFromHost, sellerRoute } from "@/lib/portal-urls";
 
 export { cleanNumericPrice, getTaxCalculationForOrder, getOrderBreakdown };
 
@@ -45,12 +46,14 @@ export const OrderTaxBreakdown: React.FC<OrderTaxBreakdownProps> = ({
   const isSellerView = Boolean(
     order?.sellerView ||
     order?.isSeller ||
-    (typeof window !== "undefined" && window.location.pathname.startsWith("/seller"))
+    (typeof window !== "undefined" &&
+      (window.location.pathname.startsWith("/seller") ||
+        getPortalFromHost(window.location.host) === "seller"))
   );
   const canShowInvoice = showInvoiceButton && targetOrderId && isDelivered;
 
   const invoiceHref = isSellerView
-    ? `/seller/invoice/order/${targetOrderId}`
+    ? sellerRoute(`/invoice/order/${targetOrderId}`)
     : `/invoice/order/${targetOrderId}`;
 
   return (

@@ -25,6 +25,7 @@ import { broadcastDeliveryAlert } from "@/hooks/useSellerNotifications";
 import { formatOrderDeliveryAddress } from "../SellerOrders";
 import { fetchApi } from "@/lib/fetch-api";
 import styles from "./AssignRiderDas.module.css";
+import { sellerRoute } from "@/lib/portal-urls";
 
 function AssignRiderContent() {
   const router = useRouter();
@@ -121,7 +122,7 @@ function AssignRiderContent() {
         } catch {}
         showToast(`Rider ${rider.name} assigned to Order #${order.id.replace(/^#/, "")}!`);
         setTimeout(() => {
-          router.push(`/seller/orders/details?orderId=${encodeURIComponent(order.id)}`);
+          router.push(sellerRoute(`/seller/orders/details?orderId=${encodeURIComponent(order.id)}`));
         }, 1000);
       } else {
         const errData = await res.json().catch(() => null);
@@ -189,7 +190,7 @@ function AssignRiderContent() {
               <button
                 type="button"
                 className={styles.backBtn}
-                onClick={() => router.push("/seller/orders")}
+                onClick={() => router.push(sellerRoute("/seller/orders"))}
               >
                 <ArrowLeft size={16} />
                 <span>Back to Orders</span>
@@ -208,7 +209,7 @@ function AssignRiderContent() {
             </div>
 
             <div className={styles.headerActions}>
-              <Link href="/seller/delivery/add-agent" className={styles.addRiderBtn}>
+              <Link href={sellerRoute("/seller/delivery/add-agent")} className={styles.addRiderBtn}>
                 <UserPlus size={16} />
                 <span>Add Delivery Boy</span>
               </Link>
@@ -316,7 +317,7 @@ function AssignRiderContent() {
               ) : (
                 <div style={{ padding: "30px 0", textAlign: "center", color: "#64748B" }}>
                   <p>Order #{cleanOrderId} not found.</p>
-                  <Link href="/seller/orders" style={{ color: "#F97316", fontWeight: 600 }}>
+                  <Link href={sellerRoute("/seller/orders")} style={{ color: "#F97316", fontWeight: 600 }}>
                     Return to orders list
                   </Link>
                 </div>
@@ -333,7 +334,7 @@ function AssignRiderContent() {
                   </h2>
                 </div>
                 <Link
-                  href="/seller/delivery/add-agent"
+                  href={sellerRoute("/seller/delivery/add-agent")}
                   style={{
                     fontSize: "12.5px",
                     fontWeight: 700,
@@ -357,7 +358,7 @@ function AssignRiderContent() {
                   <p className={styles.emptySub}>
                     You haven't onboarded any delivery boys yet. Add your in-house delivery partner to assign and dispatch kitchen orders.
                   </p>
-                  <Link href="/seller/delivery/add-agent" className={styles.addRiderBtn} style={{ marginTop: "8px" }}>
+                  <Link href={sellerRoute("/seller/delivery/add-agent")} className={styles.addRiderBtn} style={{ marginTop: "8px" }}>
                     <UserPlus size={16} />
                     <span>Add Delivery Boy</span>
                   </Link>

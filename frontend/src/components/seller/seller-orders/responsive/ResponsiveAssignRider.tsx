@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, CheckCircle2, Bell } from "lucide-react";
 import styles from "./ResponsiveAssignRider.module.css";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export interface AvailableRiderItem {
   id: string;
@@ -53,7 +54,7 @@ export const ResponsiveAssignRider: React.FC<ResponsiveAssignRiderProps> = ({
     } else if (typeof window !== "undefined" && window.history.length > 1) {
       router.back();
     } else {
-      router.push("/seller/res/orders/details");
+      router.push(sellerRoute("/seller/res/orders/details"));
     }
   };
 
@@ -64,7 +65,7 @@ export const ResponsiveAssignRider: React.FC<ResponsiveAssignRiderProps> = ({
       onAssign(rider.id);
     }
     setTimeout(() => {
-      router.push(`/seller/orders/details?orderId=${encodeURIComponent(orderId)}`);
+      router.push(sellerRoute(`/seller/orders/details?orderId=${encodeURIComponent(orderId)}`));
     }, 900);
   };
 
@@ -89,7 +90,7 @@ export const ResponsiveAssignRider: React.FC<ResponsiveAssignRiderProps> = ({
           <button
             type="button"
             className={styles.iconButton}
-            onClick={() => router.push("/seller/notifications")}
+            onClick={() => router.push(sellerRoute("/seller/notifications"))}
             aria-label="Notifications"
             title="Notifications"
           >

@@ -21,6 +21,7 @@ import {
   Trash2,
 } from "lucide-react";
 import styles from "./CreateOffer.module.css";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export interface EditOfferCanvasDasProps {
   topbarTitle?: string;
@@ -437,7 +438,7 @@ function EditOfferForm({
       });
 
       if (res.ok) {
-        router.push("/seller/offers");
+        router.push(sellerRoute("/seller/offers"));
       } else {
         const errJson = await res.json().catch(() => ({}));
         alert(errJson.message || "Failed to update offer.");
@@ -458,7 +459,7 @@ function EditOfferForm({
       });
       if (res.ok) {
         setShowDeleteModal(false);
-        router.push("/seller/offers");
+        router.push(sellerRoute("/seller/offers"));
       } else {
         const errJson = await res.json().catch(() => ({}));
         alert(errJson.message || "Failed to delete coupon.");
@@ -537,7 +538,7 @@ function EditOfferForm({
         >
           <div className={styles.container}>
             {/* Back to Offers & Coupons Link */}
-            <Link href="/seller/offers" className={styles.backLink}>
+            <Link href={sellerRoute("/seller/offers")} className={styles.backLink}>
               <ArrowLeft size={16} strokeWidth={2.2} />
               <span>Back to Offers & Coupons</span>
             </Link>

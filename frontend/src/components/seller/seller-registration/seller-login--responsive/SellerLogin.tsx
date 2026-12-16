@@ -9,6 +9,7 @@ import { signIn, useSession } from "next-auth/react";
 import { discardExistingSession } from "@/lib/logout";
 import { PasswordInput } from "@/components/common/PasswordInput/PasswordInput";
 import styles from "./SellerLogin.module.css";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export interface SellerLoginProps {
   onSuccess?: () => void;
@@ -26,7 +27,7 @@ export const SellerLogin: React.FC<SellerLoginProps> = ({
 
   useEffect(() => {
     if (authStatus === "authenticated" && session?.user?.role === "SELLER") {
-      router.replace("/seller/dashboard");
+      router.replace(sellerRoute("/seller/dashboard"));
     }
   }, [authStatus, session, router]);
 
@@ -69,7 +70,7 @@ export const SellerLogin: React.FC<SellerLoginProps> = ({
         if (onSuccess) {
           onSuccess();
         } else {
-          router.replace("/seller/dashboard");
+          router.replace(sellerRoute("/seller/dashboard"));
         }
       }
     } catch (err) {

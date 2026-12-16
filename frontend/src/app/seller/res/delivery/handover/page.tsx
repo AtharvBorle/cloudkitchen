@@ -4,6 +4,7 @@ import React, { useState, useEffect, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import ResponsiveCashHandover from "@/components/seller/delivery/responsive/ResponsiveCashHandover";
 import { fetchApi } from "@/lib/fetch-api";
+import { sellerRoute } from "@/lib/portal-urls";
 
 function CashHandoverContent() {
   const router = useRouter();
@@ -64,7 +65,7 @@ function CashHandoverContent() {
           }),
         });
       }
-      router.push("/seller/delivery/riders");
+      router.push(sellerRoute("/seller/delivery/riders"));
     } catch (err) {
       console.error("Failed to collect cash:", err);
     }
@@ -127,7 +128,7 @@ function CashHandoverContent() {
       ordersCount={cashOrders.length}
       orders={cashOrders}
       onConfirmReceipt={handleConfirmReceipt}
-      onBack={() => router.push("/seller/delivery/riders")}
+      onBack={() => router.push(sellerRoute("/seller/delivery/riders"))}
     />
   );
 }

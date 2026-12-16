@@ -10,6 +10,7 @@ import PaginationControls from "../../common/PaginationControls";
 import styles from "./ResponsiveRoom.module.css";
 import { useSellerProfile, isGenericFallbackName } from "@/hooks/useSellerProfile";
 import { useSellerNotifications } from "@/hooks/useSellerNotifications";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export interface ResponsiveRoomItem {
   id: string;
@@ -83,7 +84,7 @@ export const ResponsiveRoom: React.FC<ResponsiveRoomProps> = ({
     if (onAddRoom) {
       onAddRoom();
     } else {
-      router.push("/seller/rooms/add");
+      router.push(sellerRoute("/seller/rooms/add"));
     }
   };
 
@@ -91,7 +92,7 @@ export const ResponsiveRoom: React.FC<ResponsiveRoomProps> = ({
     if (onSelectRoom) {
       onSelectRoom(room);
     } else {
-      router.push(`/seller/rooms/config?id=${encodeURIComponent(room.id)}`);
+      router.push(sellerRoute(`/seller/rooms/config?id=${encodeURIComponent(room.id)}`));
     }
   };
 
@@ -123,7 +124,7 @@ export const ResponsiveRoom: React.FC<ResponsiveRoomProps> = ({
             >
               <MenuIcon size={24} />
             </button>
-            <Link href="/seller/dashboard" className={styles.headerLogoLink} title="Neo Cloud Bites">
+            <Link href={sellerRoute("/seller/dashboard")} className={styles.headerLogoLink} title="Neo Cloud Bites">
               <div className={styles.headerLogoWrapper}>
                 <Image
                   src="/images/logo-nav.png"
@@ -143,7 +144,7 @@ export const ResponsiveRoom: React.FC<ResponsiveRoomProps> = ({
             <button
               type="button"
               className={styles.iconButton}
-              onClick={() => router.push("/seller/notifications")}
+              onClick={() => router.push(sellerRoute("/seller/notifications"))}
               aria-label="Notifications"
               title="Notifications"
             >

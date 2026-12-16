@@ -8,6 +8,7 @@ import { LocationModal } from "@/components/location-modal/LocationModal";
 import { getPincodeCoordinates, formatShortDeliveryLocation, resolveLocationCoordinates } from "@/lib/geo-distance";
 import { reverseGeocodeCoords } from "@/lib/google-maps";
 import { getSafeCurrentPosition } from "@/lib/safe-geolocation";
+import { getPortalFromHost } from "@/lib/portal-urls";
 
 export interface Address {
   id: string;
@@ -73,8 +74,12 @@ export function LocationProvider({ children }: LocationProviderProps) {
   const pathname = usePathname();
   const hasAttemptedGpsRef = useRef(false);
 
+  const isNonCustomerPortal =
+    typeof window !== "undefined" && getPortalFromHost(window.location.host) !== "customer";
+
   const isNonCustomerRoute = Boolean(
-    pathname &&
+    isNonCustomerPortal ||
+    (pathname &&
       (pathname.startsWith("/seller") ||
         pathname.startsWith("/seller-onboarding") ||
         pathname.startsWith("/dashboard/seller") ||
@@ -86,10 +91,11 @@ export function LocationProvider({ children }: LocationProviderProps) {
         pathname.startsWith("/support") ||
         pathname.startsWith("/dashboard/delivery") ||
         pathname.startsWith("/delivery") ||
+        pathname.startsWith("/rider-legal") ||
         pathname.startsWith("/auth") ||
         pathname.startsWith("/invoice") ||
         pathname === "/login" ||
-        pathname === "/signup")
+        pathname === "/signup"))
   );
 
   const shouldDisableLocation = isNonCustomerRoute;

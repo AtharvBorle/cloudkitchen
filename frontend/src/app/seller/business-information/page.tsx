@@ -8,6 +8,7 @@ import {
   BusinessInformationData,
 } from "@/components/seller";
 import { getSellerDraft, saveSellerDraft } from "@/lib/seller-registration-store";
+import { sellerRoute } from "@/lib/portal-urls";
 
 function BusinessInfoContent() {
   const router = useRouter();
@@ -52,14 +53,14 @@ function BusinessInfoContent() {
       isLocationPinned: data.isLocationPinned,
     });
     if (isFromReview) {
-      router.push("/seller/confirm-registration");
+      router.push(sellerRoute("/seller/confirm-registration"));
     } else {
-      router.push("/seller/legal-documents");
+      router.push(sellerRoute("/seller/legal-documents"));
     }
   };
 
   const handleBack = () => {
-    router.push("/seller/account-information");
+    router.push(sellerRoute("/seller/account-information"));
   };
 
   return (

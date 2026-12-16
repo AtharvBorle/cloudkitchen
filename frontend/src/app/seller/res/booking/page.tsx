@@ -7,6 +7,7 @@ import ResponsiveBooking, {
 import { fetchApi } from "@/lib/fetch-api";
 import { useRouter } from "next/navigation";
 import { useRoomModule } from "@/context/RoomModuleContext";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export default function ResponsiveBookingPage() {
   const router = useRouter();
@@ -14,7 +15,7 @@ export default function ResponsiveBookingPage() {
 
   useEffect(() => {
     if (!isRoomEnabled) {
-      router.replace("/seller/dashboard");
+      router.replace(sellerRoute("/seller/dashboard"));
     }
   }, [isRoomEnabled, router]);
 

@@ -15,6 +15,7 @@ import { saveSellerDraft } from "@/lib/seller-registration-store";
 import { validateEmail } from "@/lib/email-validation";
 import { fetchApi } from "@/lib/fetch-api";
 import styles from "./AccountInformation.module.css";
+import { sellerRoute } from "@/lib/portal-urls";
 
 export interface AccountStepData {
   ownerName: string;
@@ -882,7 +883,7 @@ export const AccountInformation: React.FC<AccountInformationProps> = ({
               <span>
                 {emailCheckError ||
                   "An account with this email address already exists."}
-                <Link href="/seller/login" className={styles.loginShortcutLink}>
+                <Link href={sellerRoute("/seller/login")} className={styles.loginShortcutLink}>
                   Sign In
                 </Link>
               </span>
@@ -1089,7 +1090,7 @@ export const AccountInformation: React.FC<AccountInformationProps> = ({
               <span>
                 {phoneCheckError ||
                   "An account with this mobile number already exists."}
-                <Link href="/seller/login" className={styles.loginShortcutLink}>
+                <Link href={sellerRoute("/seller/login")} className={styles.loginShortcutLink}>
                   Sign In
                 </Link>
               </span>
