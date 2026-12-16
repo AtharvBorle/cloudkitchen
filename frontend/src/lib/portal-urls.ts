@@ -117,9 +117,37 @@ export function stripPort(host?: string | null): string {
 export function getPortalFromHost(host?: string | null): PortalType {
   const clean = stripPort(host);
   if (!clean) return "customer";
-  if (clean.startsWith("seller.") || clean.startsWith("seller-")) return "seller";
-  if (clean.startsWith("rider.") || clean.startsWith("rider-")) return "rider";
+  if (
+    clean.startsWith("seller.") ||
+    clean.startsWith("dev.seller.") ||
+    clean.startsWith("seller-") ||
+    clean.startsWith("dev-seller-")
+  ) {
+    return "seller";
+  }
+  if (
+    clean.startsWith("rider.") ||
+    clean.startsWith("dev.rider.") ||
+    clean.startsWith("rider-") ||
+    clean.startsWith("dev-rider-")
+  ) {
+    return "rider";
+  }
   return "customer";
+}
+
+export function isDevDomainHost(host?: string | null): boolean {
+  const clean = stripPort(host);
+  if (!clean) return false;
+  return (
+    clean === "dev.neocloudbites.com" ||
+    clean.startsWith("dev.seller.") ||
+    clean.startsWith("dev.rider.") ||
+    clean.startsWith("seller.dev.") ||
+    clean.startsWith("rider.dev.") ||
+    clean === "dev.localhost" ||
+    clean.endsWith(".dev.localhost")
+  );
 }
 
 export function supportsSubdomains(host?: string | null): boolean {
@@ -133,7 +161,10 @@ export function supportsSubdomains(host?: string | null): boolean {
 export function getRootHost(host?: string | null): string {
   if (!host) return "neocloudbites.com";
   const single = host.split(",")[0].trim().toLowerCase();
-  return single.replace(/^(www|seller|rider)\./i, "");
+  return single.replace(
+    /^(?:www\.|dev\.seller\.|dev\.rider\.|seller\.dev\.|rider\.dev\.|(?:seller|rider|dev)\.)/i,
+    ""
+  );
 }
 
 export function getProtocolForHost(host?: string | null, explicitProto?: string | null): string {
@@ -191,6 +222,12 @@ export function getPortalOrigin(
   }
 
   const root = getRootHost(resolvedHost);
+  if (isDevDomainHost(resolvedHost)) {
+    if (portal === "seller") return `${proto}://dev.seller.${root}`;
+    if (portal === "rider") return `${proto}://dev.rider.${root}`;
+    return `${proto}://dev.${root}`;
+  }
+
   if (portal === "seller") return `${proto}://seller.${root}`;
   if (portal === "rider") return `${proto}://rider.${root}`;
   return `${proto}://${root}`;

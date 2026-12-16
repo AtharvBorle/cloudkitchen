@@ -7,17 +7,25 @@ export const swaggerSpec = {
   "openapi": "3.0.3",
   "info": {
     "title": "Neo Cloud Kitchen & Room Rental API",
-    "version": "1.0.0",
-    "description": "\n## 🚀 Mobile & Frontend Developer API Interactive Documentation\n\nWelcome to the **Neo Cloud Kitchen & Room Rental REST API Console**.\n\n### 🔐 How to Test Authorized Endpoints:\n1. First, call **`POST /api/auth/login`** with your credentials (or **`POST /api/auth/register`** to create a new user/seller/rider).\n2. Copy the **`token`** value from the response: `\"eyJhbGciOiJIUzI1NiIsInR5cCI6...\"`.\n3. Click the green **`Authorize 🔓`** button at the top-right of this page.\n4. Paste the token into the **Value** field and click **Authorize**. *(You can paste just the token, or format it as `Bearer <token>`)*.\n5. Click **Close**. All authorized endpoints will now automatically send the `Authorization: Bearer <token>` header with every request!\n    ",
+    "version": "1.1.0",
+    "description": "\n## 🚀 Mobile & Frontend Developer API Interactive Documentation\n\nWelcome to the **Neo Cloud Kitchen & Room Rental REST API Console**.\n\n### 🌐 Web Portals & Subdomain Architecture\n| Entity | Production | Development | Localhost |\n|---|---|---|---|\n| **Customer App** | `https://neocloudbites.com` | `https://dev.neocloudbites.com` | `http://localhost:3000` |\n| **Seller Portal** | `https://seller.neocloudbites.com` | `https://dev.seller.neocloudbites.com` | `http://seller.localhost:3000` |\n| **Rider Portal** | `https://rider.neocloudbites.com` | `https://dev.rider.neocloudbites.com` | `http://rider.localhost:3000` |\n| **Backend API** | `https://api.neocloudbites.com` | `https://dev.api.neocloudbites.com` | `http://localhost:5000` |\n\n### 📜 Legal Policy Web Routes (Query programmatically via `GET /api/public/legal` or `GET /api/public/portal-routes`)\n- **Customer (`neocloudbites.com` / `dev.neocloudbites.com`)**: `/termsandcondition`, `/privacypolicy`, `/cancellation-refund-policy`, `/delivery-policy`, `/food-safety`, `/cod-policy`, `/account-deletion`, `/contact-grievance`, `/intellectual-property`, `/about`, `/cookie-policy`, `/legal`\n- **Seller (`seller.neocloudbites.com` / `dev.seller.neocloudbites.com`)**: `/termsandcondition`, `/privacypolicy`, `/subscription-billing-policy`, `/food-listing-policy`, `/delivery-rider-agreement`, `/cod-policy`, `/account-deletion`, `/intellectual-property`, `/contact-grievance`, `/about`, `/legal`\n- **Rider (`rider.neocloudbites.com` / `dev.rider.neocloudbites.com`)**: `/termsandcondition`, `/privacypolicy`, `/operational-agreement`, `/delivery-safety`, `/cod-policy`, `/account-deletion`, `/chatbot-support-policy`, `/contact-grievance`, `/about`, `/legal`\n\n### 🔐 How to Test Authorized Endpoints:\n1. First, call **`POST /api/auth/login`** with your credentials (or **`POST /api/auth/register`** to create a new user/seller/rider).\n2. Copy the **`token`** value from the response: `\"eyJhbGciOiJIUzI1NiIsInR5cCI6...\"`.\n3. Click the green **`Authorize 🔓`** button at the top-right of this page.\n4. Paste the token into the **Value** field and click **Authorize**. *(You can paste just the token, or format it as `Bearer <token>`)*.\n5. Click **Close**. All authorized endpoints will now automatically send the `Authorization: Bearer <token>` header with every request!\n    ",
     "contact": {
       "name": "Neo Cloud Kitchen Engineering Team",
-      "email": "support@neocloudroom.com"
+      "email": "hello@neocloudbites.com"
     }
   },
   "servers": [
     {
       "url": "/",
-      "description": "Current Server (Auto-detects Localhost, LAN IP, or Domain)"
+      "description": "Current Server (Auto-detects Localhost, Dev, or Production)"
+    },
+    {
+      "url": "https://api.neocloudbites.com",
+      "description": "Production Backend API Server"
+    },
+    {
+      "url": "https://dev.api.neocloudbites.com",
+      "description": "Development Backend API Server"
     },
     {
       "url": "http://localhost:5000",
@@ -112,6 +120,10 @@ export const swaggerSpec = {
     {
       "name": "Documentation",
       "description": "Interactive OpenAPI specification and developer documentation"
+    },
+    {
+      "name": "Portal-Routes-And-Legal",
+      "description": "Portal subdomain origins (Customer, Seller, Rider across Prod/Dev/Local) and official legal policy directory routes"
     }
   ],
   "components": {
@@ -6198,7 +6210,7 @@ export const swaggerSpec = {
                               },
                               "actionHref": {
                                 "type": "string",
-                                "example": "/seller/orders?id=cm8190xyz"
+                                "example": "/orders?id=cm8190xyz"
                               },
                               "metadata": {
                                 "type": "object"
@@ -14473,6 +14485,308 @@ export const swaggerSpec = {
           },
           "500": {
             "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/public/legal": {
+      "get": {
+        "tags": [
+          "Portal-Routes-And-Legal",
+          "Public-Discovery"
+        ],
+        "summary": "Get Legal Policies Directory & Canonical URLs",
+        "description": "Returns all official revised legal policies for Customer, Seller, and Rider apps along with canonical Production (`neocloudbites.com`, `seller.neocloudbites.com`, `rider.neocloudbites.com`), Development (`dev.neocloudbites.com`, `dev.seller.neocloudbites.com`, `dev.rider.neocloudbites.com`), and Localhost URLs.",
+        "parameters": [
+          {
+            "name": "role",
+            "in": "query",
+            "required": false,
+            "description": "Filter legal policies by portal role",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "customer",
+                "seller",
+                "rider"
+              ]
+            }
+          },
+          {
+            "name": "slug",
+            "in": "query",
+            "required": false,
+            "description": "Filter by canonical slug or alias (e.g. termsandcondition, privacypolicy, cod-policy)",
+            "schema": {
+              "type": "string",
+              "example": "termsandcondition"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Legal policy directory with canonical portal URLs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Legal policy directory fetched successfully."
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "company": {
+                          "type": "object"
+                        },
+                        "totalCount": {
+                          "type": "integer",
+                          "example": 30
+                        },
+                        "policies": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "role": {
+                                "type": "string",
+                                "example": "seller"
+                              },
+                              "slug": {
+                                "type": "string",
+                                "example": "termsandcondition"
+                              },
+                              "title": {
+                                "type": "string",
+                                "example": "Seller Agreement"
+                              },
+                              "path": {
+                                "type": "string",
+                                "example": "/termsandcondition"
+                              },
+                              "urls": {
+                                "type": "object",
+                                "properties": {
+                                  "production": {
+                                    "type": "string",
+                                    "example": "https://seller.neocloudbites.com/termsandcondition"
+                                  },
+                                  "development": {
+                                    "type": "string",
+                                    "example": "https://dev.seller.neocloudbites.com/termsandcondition"
+                                  },
+                                  "local": {
+                                    "type": "string",
+                                    "example": "http://seller.localhost:3000/termsandcondition"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/api/public/portal-routes": {
+      "get": {
+        "tags": [
+          "Portal-Routes-And-Legal",
+          "Public-Discovery"
+        ],
+        "summary": "Get Customer, Seller & Rider Subdomain Origins and Routes",
+        "description": "Returns the canonical subdomain URLs (`seller.neocloudbites.com`, `rider.neocloudbites.com`, `dev.seller.neocloudbites.com`, `dev.rider.neocloudbites.com`) and page route mappings for Customer, Seller, and Rider portals.",
+        "parameters": [
+          {
+            "name": "env",
+            "in": "query",
+            "required": false,
+            "description": "Filter by deployment environment",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "production",
+                "development",
+                "local"
+              ]
+            }
+          },
+          {
+            "name": "portal",
+            "in": "query",
+            "required": false,
+            "description": "Filter by portal entity",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "customer",
+                "seller",
+                "rider"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Subdomain origins, route maps, and legal URLs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/api/public/orders/{id}": {
+      "get": {
+        "tags": [
+          "Public-Discovery",
+          "Customer-User"
+        ],
+        "summary": "Track Public Order Details by ID or Tracking Code",
+        "description": "Retrieves public order tracking details (status, kitchen info, items, delivery ETA) without requiring authentication.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Order ID or short order reference",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Public order tracking details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/api/seller/readiness": {
+      "get": {
+        "tags": [
+          "Seller-Profile"
+        ],
+        "summary": "Get Seller Kitchen Readiness Checklist",
+        "description": "Returns the 7-step onboarding readiness checklist (card photo, cover image, delivery radius, operating hours, UPI ID, delivery agent, menu items).",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Readiness checklist state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Seller-Profile"
+        ],
+        "summary": "Update Seller Kitchen Readiness Step",
+        "description": "Marks readiness checklist steps (delivery radius, operating hours, UPI payment ID, or completion state) as reviewed/completed.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "step": {
+                    "type": "string",
+                    "enum": [
+                      "delivery_radius",
+                      "operating_hours",
+                      "upi_payment"
+                    ]
+                  },
+                  "deliveryRadiusKm": {
+                    "type": "number",
+                    "example": 5
+                  },
+                  "operatingHours": {
+                    "type": "string",
+                    "example": "[]"
+                  },
+                  "upiId": {
+                    "type": "string",
+                    "example": "kitchen@okhdfcbank"
+                  },
+                  "isReadinessCompleted": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Readiness checklist updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
           }
         }
       }

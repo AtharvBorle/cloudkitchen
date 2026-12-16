@@ -129,6 +129,21 @@ export function getAppUrl(): string {
 
 const APP_URL = getAppUrl();
 
+function isDevEmailDomain(host: string): boolean {
+  return (
+    host === "dev.neocloudbites.com" ||
+    host.startsWith("dev.seller.") ||
+    host.startsWith("dev.rider.") ||
+    host.startsWith("seller.dev.") ||
+    host.startsWith("rider.dev.")
+  );
+}
+
+function stripDomainPrefixes(hostWithPort: string): string {
+  return hostWithPort
+    .replace(/^(?:www\.|dev\.seller\.|dev\.rider\.|seller\.dev\.|rider\.dev\.|(?:seller|rider|dev)\.)/i, "");
+}
+
 export function getSellerAppUrl(): string {
   const explicit = (process.env.SELLER_APP_URL || "").trim().replace(/\/+$/, "");
   if (explicit) {
@@ -139,11 +154,16 @@ export function getSellerAppUrl(): string {
     const parsed = new URL(base);
     const host = parsed.hostname.toLowerCase();
     if (host === "localhost" || host.endsWith(".localhost")) {
-      return `${parsed.protocol}//seller.${parsed.host}`;
+      const cleanLocal = stripDomainPrefixes(parsed.host);
+      return isDevEmailDomain(host)
+        ? `${parsed.protocol}//dev.seller.${cleanLocal}`
+        : `${parsed.protocol}//seller.${cleanLocal}`;
     }
     if (host === "neocloudbites.com" || host === "www.neocloudbites.com" || host.endsWith(".neocloudbites.com")) {
-      const cleanRoot = parsed.host.replace(/^www\./i, "").replace(/^(seller|rider)\./i, "");
-      return `${parsed.protocol}//seller.${cleanRoot}`;
+      const cleanRoot = stripDomainPrefixes(parsed.host);
+      return isDevEmailDomain(host)
+        ? `${parsed.protocol}//dev.seller.${cleanRoot}`
+        : `${parsed.protocol}//seller.${cleanRoot}`;
     }
   } catch {}
   return `${base}/seller`;
@@ -159,11 +179,16 @@ export function getRiderAppUrl(): string {
     const parsed = new URL(base);
     const host = parsed.hostname.toLowerCase();
     if (host === "localhost" || host.endsWith(".localhost")) {
-      return `${parsed.protocol}//rider.${parsed.host}`;
+      const cleanLocal = stripDomainPrefixes(parsed.host);
+      return isDevEmailDomain(host)
+        ? `${parsed.protocol}//dev.rider.${cleanLocal}`
+        : `${parsed.protocol}//rider.${cleanLocal}`;
     }
     if (host === "neocloudbites.com" || host === "www.neocloudbites.com" || host.endsWith(".neocloudbites.com")) {
-      const cleanRoot = parsed.host.replace(/^www\./i, "").replace(/^(seller|rider)\./i, "");
-      return `${parsed.protocol}//rider.${cleanRoot}`;
+      const cleanRoot = stripDomainPrefixes(parsed.host);
+      return isDevEmailDomain(host)
+        ? `${parsed.protocol}//dev.rider.${cleanRoot}`
+        : `${parsed.protocol}//rider.${cleanRoot}`;
     }
   } catch {}
   return `${base}/delivery`;
