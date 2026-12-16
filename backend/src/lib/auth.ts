@@ -287,6 +287,8 @@ export const authConfig: NextAuthConfig = {
             const allowedOrigins = [
                 "https://cloudkitchen-rose.vercel.app",
                 "https://dev.neocloudbites.com",
+                "https://dev.seller.neocloudbites.com",
+                "https://dev.rider.neocloudbites.com",
                 "https://seller.dev.neocloudbites.com",
                 "https://rider.dev.neocloudbites.com",
                 "https://neocloudbites.com",
