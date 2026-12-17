@@ -26,12 +26,11 @@ export interface SellerLayoutProps {
 }
 
 const STEP_TITLES: Record<number, string> = {
-  1: "Choose plan & pay",
-  2: "Create account",
-  3: "Business",
-  4: "Documents",
-  5: "Photos",
-  6: "Review & submit",
+  1: "Create account",
+  2: "Business",
+  3: "Documents",
+  4: "Photos",
+  5: "Review & submit",
 };
 
 export const SellerLayout: React.FC<SellerLayoutProps> = ({
@@ -44,7 +43,7 @@ export const SellerLayout: React.FC<SellerLayoutProps> = ({
   userRole,
   userInitials,
   currentStep,
-  totalSteps = 6,
+  totalSteps = 5,
   onBack,
   backHref,
 }) => {

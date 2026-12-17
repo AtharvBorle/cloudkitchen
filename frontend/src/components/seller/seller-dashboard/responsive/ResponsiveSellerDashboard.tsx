@@ -240,8 +240,8 @@ export const ResponsiveSellerDashboard: React.FC<ResponsiveSellerDashboardProps>
 
         {/* Content Area */}
         <main className={styles.contentArea}>
-          {statusData && statusData.hasActiveSub && !statusData.isReadinessCompleted ? (
-            <SellerReadinessChecklist onCompleted={fetchStatus} />
+          {statusData && !statusData.isReadinessCompleted ? (
+            <SellerReadinessChecklist onCompleted={fetchStatus} onSubscriptionActivated={fetchStatus} />
           ) : (
             <>
               {/* Greeting Section */}

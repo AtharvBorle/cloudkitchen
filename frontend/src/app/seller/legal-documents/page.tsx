@@ -7,7 +7,7 @@ import {
   LegalDocuments,
   LegalDocumentsData,
 } from "@/components/seller";
-import { getSellerDraft, saveSellerDraft, ensureSubscriptionStepCompleted } from "@/lib/seller-registration-store";
+import { getSellerDraft, saveSellerDraft } from "@/lib/seller-registration-store";
 import { sellerRoute } from "@/lib/portal-urls";
 
 function LegalDocumentsContent() {
@@ -27,23 +27,18 @@ function LegalDocumentsContent() {
   });
 
   useEffect(() => {
-    ensureSubscriptionStepCompleted().then(({ completed, draft }) => {
-      if (!completed) {
-        router.replace(sellerRoute("/seller/registration"));
-        return;
-      }
-      setInitialDocs({
-        identityProofFile: draft.identityProofFileName || "",
-        identityProofDataUrl: draft.identityProofDataUrl || "",
-        fssaiLicenseFile: draft.fssaiLicenseFileName || "",
-        fssaiLicenseDataUrl: draft.fssaiLicenseDataUrl || "",
-        utilityBillFile: draft.utilityBillFileName || "",
-        utilityBillDataUrl: draft.utilityBillDataUrl || "",
-        bankAccountNumber: draft.bankAccountNumber || "",
-        ifscCode: draft.ifscCode || "",
-      });
+    const draft = getSellerDraft();
+    setInitialDocs({
+      identityProofFile: draft.identityProofFileName || "",
+      identityProofDataUrl: draft.identityProofDataUrl || "",
+      fssaiLicenseFile: draft.fssaiLicenseFileName || "",
+      fssaiLicenseDataUrl: draft.fssaiLicenseDataUrl || "",
+      utilityBillFile: draft.utilityBillFileName || "",
+      utilityBillDataUrl: draft.utilityBillDataUrl || "",
+      bankAccountNumber: draft.bankAccountNumber || "",
+      ifscCode: draft.ifscCode || "",
     });
-  }, [router]);
+  }, []);
 
   const handleContinue = (data: LegalDocumentsData) => {
     saveSellerDraft({
@@ -69,9 +64,7 @@ function LegalDocumentsContent() {
 
   return (
     <SellerLayout
-      currentStep={4}
-      totalSteps={6}
-      backHref={sellerRoute("/seller/business-information")}
+      currentStep={3}
       activeSidebarItem="registration"
       pageTitle="Neo Cloud Room Onboarding"
     >

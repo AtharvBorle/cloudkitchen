@@ -4,7 +4,6 @@ import React from "react";
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { useSellerProfile } from "@/hooks/useSellerProfile";
-import { sellerRoute } from "@/lib/portal-urls";
 import styles from "./RegistrationSubmitted.module.css";
 
 export interface RegistrationSubmittedProps {
@@ -21,11 +20,9 @@ export const RegistrationSubmitted: React.FC<RegistrationSubmittedProps> = ({
   const seller = useSellerProfile();
   const trackingId = propTrackingId || seller.profile?.trackingId || "";
 
-  const verificationUrl = sellerRoute(
-    trackingId
-      ? `/seller/verification-status?trackingId=${encodeURIComponent(trackingId)}`
-      : "/seller/verification-status"
-  );
+  const verificationUrl = trackingId
+    ? `/seller/verification-status?trackingId=${encodeURIComponent(trackingId)}`
+    : "/seller/verification-status";
 
   return (
     <div className={styles.container}>

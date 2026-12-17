@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { successResponse, errorResponse } from "@/lib/api-response";
 import { ApiError } from "@/lib/api-error";
 import { getCategoryExpiries } from "@/lib/subscription";
-import { validateUpiId } from "@/lib/upi-validation";
+import { computeSellerReadiness } from "@/lib/seller-readiness";
 
 export const dynamic = "force-dynamic";
 
@@ -84,42 +84,8 @@ export async function GET() {
         const isFoodActive = (foodExpiry ? foodExpiry > new Date() : false) && isFoodCategoryApproved;
         const isPropertyActive = isRoomEnabled && (propertyExpiry ? propertyExpiry > new Date() : false) && isPropertyCategoryApproved;
 
-        // Readiness to get started checklist calculations
-        const deliveryPersonsCount = await db.deliveryPerson.count({
-            where: { sellerId: sellerProfile.id }
-        });
-        const foodItemsCount = await db.foodItem.count({
-            where: { sellerId: sellerProfile.id }
-        });
-
-        const hasCardImage = Boolean(sellerProfile.cardImageUrl && sellerProfile.cardImageUrl.trim() !== "");
-        const hasBannerImage = Boolean(sellerProfile.bannerImageUrl && sellerProfile.bannerImageUrl.trim() !== "");
-        const hasDeliveryRadius = Boolean(sellerProfile.deliveryRadiusReviewed);
-        const hasOperatingHours = Boolean(sellerProfile.operatingHoursReviewed);
-        const hasUpi = Boolean(sellerProfile.upiId && validateUpiId(sellerProfile.upiId).isValid);
-        const hasDeliveryPerson = deliveryPersonsCount > 0;
-        const hasMenuItems = foodItemsCount > 0;
-
-        const checklist = [
-            { id: "card_photo", step: 1, title: "Kitchen card grid photo upload", isCompleted: hasCardImage, value: sellerProfile.cardImageUrl || null },
-            { id: "cover_image", step: 2, title: "Storefront cover image upload", isCompleted: hasBannerImage, value: sellerProfile.bannerImageUrl || null },
-            { id: "delivery_radius", step: 3, title: "Review delivery radius", isCompleted: hasDeliveryRadius, value: sellerProfile.deliveryRadiusKm ?? 5.0 },
-            { id: "operating_hours", step: 4, title: "Review operating hrs", isCompleted: hasOperatingHours, value: sellerProfile.operatingHours || "[]" },
-            { id: "upi_payment", step: 5, title: "Add upi to get payments", isCompleted: hasUpi, value: sellerProfile.upiId || null },
-            { id: "delivery_person", step: 6, title: "Add delivery person", isCompleted: hasDeliveryPerson, count: deliveryPersonsCount },
-            { id: "menu_items", step: 7, title: "Add Items in Menu", isCompleted: hasMenuItems, count: foodItemsCount },
-        ];
-
-        const completedCount = checklist.filter((c) => c.isCompleted).length;
-        const isReadinessCompleted = completedCount === 7 || Boolean(sellerProfile.isReadinessCompleted);
-
-        if (completedCount === 7 && !sellerProfile.isReadinessCompleted) {
-            await db.sellerProfile.update({
-                where: { id: sellerProfile.id },
-                data: { isReadinessCompleted: true }
-            });
-            sellerProfile.isReadinessCompleted = true;
-        }
+        // Readiness to get started checklist calculations (with Step 1 = Platform Subscription & Payment)
+        const readiness = await computeSellerReadiness(sellerProfile, activeSubs);
 
         return successResponse({
             sellerProfile,
@@ -130,12 +96,12 @@ export async function GET() {
             isFoodActive,
             isPropertyActive,
             isRoomEnabled,
-            isReadinessCompleted,
+            isReadinessCompleted: readiness.isReadinessCompleted,
             readiness: {
-                isCompleted: isReadinessCompleted,
-                completedCount,
-                totalCount: 7,
-                checklist
+                isCompleted: readiness.isReadinessCompleted,
+                completedCount: readiness.completedCount,
+                totalCount: readiness.totalCount,
+                checklist: readiness.checklist,
             }
         });
     } catch (error: any) {

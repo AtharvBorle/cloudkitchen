@@ -153,39 +153,9 @@ export const ConfirmRegistration: React.FC<ConfirmRegistrationProps> = ({
       )}
 
       {/* ========================================================= */}
-      {/* MOBILE VIEW: Distinct 5 Cards Stack with Submit Button    */}
+      {/* MOBILE VIEW: Distinct 4 Cards Stack with Submit Button    */}
       {/* ========================================================= */}
       <div className={styles.mobileReviewStack}>
-        {/* Card 0: Platform Subscription & Payment */}
-        <div className={styles.mobileCard}>
-          <div className={styles.cardHeader}>
-            <h3 className={styles.cardTitle}>Platform Subscription</h3>
-            <Link href={sellerRoute("/seller/registration")} className={styles.editLink}>
-              View
-            </Link>
-          </div>
-          <div className={styles.cardRows}>
-            <div className={styles.mobileRow}>
-              <span className={styles.rowKey}>Plan</span>
-              <span className={styles.rowValue}>{activeDraft.selectedPlanName || "Partner Plan"}</span>
-            </div>
-            <div className={styles.mobileRow}>
-              <span className={styles.rowKey}>Amount Paid</span>
-              <span className={styles.rowValue}>
-                {Number(activeDraft.subscriptionAmountPaid ?? 0) === 0
-                  ? "₹0 (100% Coupon)"
-                  : `₹${Number(activeDraft.subscriptionAmountPaid).toLocaleString("en-IN")}`}
-              </span>
-            </div>
-            <div className={styles.mobileRow}>
-              <span className={styles.rowKey}>Status</span>
-              <span className={styles.rowValue} style={{ color: "#16A34A", fontWeight: 700 }}>
-                {activeDraft.isSubscriptionPaid ? "Paid ✓" : "Pending"}
-              </span>
-            </div>
-          </div>
-        </div>
-
         {/* Card 1: Account */}
         <div className={styles.mobileCard}>
           <div className={styles.cardHeader}>
@@ -309,42 +279,6 @@ export const ConfirmRegistration: React.FC<ConfirmRegistrationProps> = ({
         </div>
 
         <div className={styles.desktopSectionsList}>
-          {/* 0. Platform Subscription & Payment */}
-          <div className={styles.sectionBlock}>
-            <div className={styles.sectionHeader}>
-              <h3 className={styles.sectionTitle}>Platform Subscription & Payment</h3>
-              <Link href={sellerRoute("/seller/registration")} className={styles.editBtn}>
-                View
-              </Link>
-            </div>
-            <div className={styles.keyValueGrid}>
-              <div className={styles.row}>
-                <span className={styles.key}>Selected Plan</span>
-                <span className={styles.value}>{activeDraft.selectedPlanName || "Partner Plan"}</span>
-              </div>
-              <div className={styles.row}>
-                <span className={styles.key}>Amount Paid</span>
-                <span className={styles.value}>
-                  {Number(activeDraft.subscriptionAmountPaid ?? 0) === 0
-                    ? "₹0 (100% Coupon)"
-                    : `₹${Number(activeDraft.subscriptionAmountPaid).toLocaleString("en-IN")}`}
-                </span>
-              </div>
-              <div className={styles.row}>
-                <span className={styles.key}>Payment Status</span>
-                <span className={styles.value} style={{ color: "#16A34A", fontWeight: 700 }}>
-                  {activeDraft.isSubscriptionPaid ? "Paid & Verified ✓" : "Pending"}
-                </span>
-              </div>
-              {activeDraft.razorpayPaymentId && (
-                <div className={styles.row}>
-                  <span className={styles.key}>Payment Reference</span>
-                  <span className={styles.value}>{activeDraft.razorpayPaymentId}</span>
-                </div>
-              )}
-            </div>
-          </div>
-
           {/* 1. Account Details */}
           <div className={styles.sectionBlock}>
             <div className={styles.sectionHeader}>

@@ -14703,7 +14703,7 @@ export const swaggerSpec = {
           "Seller-Profile"
         ],
         "summary": "Get Seller Kitchen Readiness Checklist",
-        "description": "Returns the 7-step onboarding readiness checklist (card photo, cover image, delivery radius, operating hours, UPI ID, delivery agent, menu items).",
+        "description": "Returns the 8-step post-approval readiness checklist (Step 1: platform subscription & payment, card photo, cover image, delivery radius, operating hours, UPI ID, delivery agent, menu items).",
         "security": [
           {
             "BearerAuth": []
@@ -14787,118 +14787,6 @@ export const swaggerSpec = {
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
-          }
-        }
-      }
-    },
-    "/api/seller/subscription/onboarding/create-order": {
-      "post": {
-        "tags": [
-          "Seller-Subscriptions",
-          "Authentication"
-        ],
-        "summary": "Create Pre-Registration Subscription Order (Onboarding Step 1)",
-        "description": "Creates a Razorpay subscription order (or returns a signed free token for 100% coupons) BEFORE seller account submission during Onboarding Step 1.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "planId"
-                ],
-                "properties": {
-                  "planId": {
-                    "type": "string",
-                    "example": "plan_uuid_here"
-                  },
-                  "couponCode": {
-                    "type": "string",
-                    "example": "LAUNCH50"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Razorpay order or signed pre-registration payment token returned",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StandardResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/ValidationError"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          }
-        }
-      }
-    },
-    "/api/seller/subscription/onboarding/verify": {
-      "post": {
-        "tags": [
-          "Seller-Subscriptions",
-          "Authentication"
-        ],
-        "summary": "Verify Pre-Registration Subscription Payment (Onboarding Step 1)",
-        "description": "Verifies Razorpay signature for an onboarding subscription payment and returns a signed preRegPaymentToken to submit with POST /api/auth/register at final step.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "razorpay_order_id",
-                  "razorpay_payment_id",
-                  "razorpay_signature"
-                ],
-                "properties": {
-                  "razorpay_order_id": {
-                    "type": "string"
-                  },
-                  "razorpay_payment_id": {
-                    "type": "string"
-                  },
-                  "razorpay_signature": {
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Verified payment and signed preRegPaymentToken",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StandardResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/ValidationError"
-          },
-          "409": {
-            "description": "Payment already claimed by another registration",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
           }
         }
       }

@@ -7,7 +7,7 @@ import {
   AccountInformation,
   AccountInformationData,
 } from "@/components/seller";
-import { getSellerDraft, saveSellerDraft, ensureSubscriptionStepCompleted } from "@/lib/seller-registration-store";
+import { getSellerDraft, saveSellerDraft } from "@/lib/seller-registration-store";
 import { sellerRoute } from "@/lib/portal-urls";
 
 function AccountInfoContent() {
@@ -24,24 +24,19 @@ function AccountInfoContent() {
   });
 
   useEffect(() => {
-    ensureSubscriptionStepCompleted().then(({ completed, draft }) => {
-      if (!completed) {
-        router.replace(sellerRoute("/seller/registration"));
-        return;
-      }
-      setAccountData({
-        ownerName: draft.ownerName || "",
-        email: draft.email || "",
-        phone: draft.phone || "",
-        password: draft.password || "",
-        sellerRole: draft.sellerRole || "Owner",
-        isEmailVerified: draft.isEmailVerified,
-        verifiedEmail: draft.verifiedEmail,
-        isPhoneVerified: draft.isPhoneVerified,
-        verifiedPhone: draft.verifiedPhone,
-      });
+    const draft = getSellerDraft();
+    setAccountData({
+      ownerName: draft.ownerName || "",
+      email: draft.email || "",
+      phone: draft.phone || "",
+      password: draft.password || "",
+      sellerRole: draft.sellerRole || "Owner",
+      isEmailVerified: draft.isEmailVerified,
+      verifiedEmail: draft.verifiedEmail,
+      isPhoneVerified: draft.isPhoneVerified,
+      verifiedPhone: draft.verifiedPhone,
     });
-  }, [router]);
+  }, []);
 
   const handleContinue = (data: AccountInformationData) => {
     saveSellerDraft(data);
@@ -54,9 +49,7 @@ function AccountInfoContent() {
 
   return (
     <SellerLayout
-      currentStep={2}
-      totalSteps={6}
-      backHref={sellerRoute("/seller/registration")}
+      currentStep={1}
       activeSidebarItem="registration"
       pageTitle="Neo Cloud Room Onboarding"
       userName={accountData.ownerName || undefined}
