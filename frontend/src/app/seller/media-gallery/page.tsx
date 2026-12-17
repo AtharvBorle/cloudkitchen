@@ -7,7 +7,7 @@ import {
   MediaGallery,
   MediaGalleryData,
 } from "@/components/seller";
-import { getSellerDraft, saveSellerDraft, hydrateSellerDraftAsync } from "@/lib/seller-registration-store";
+import { getSellerDraft, saveSellerDraft, hydrateSellerDraftAsync, ensureSubscriptionStepCompleted } from "@/lib/seller-registration-store";
 import { sellerRoute } from "@/lib/portal-urls";
 
 function MediaGalleryContent() {
@@ -22,6 +22,12 @@ function MediaGalleryContent() {
   });
 
   useEffect(() => {
+    ensureSubscriptionStepCompleted().then(({ completed }) => {
+      if (!completed) {
+        router.replace(sellerRoute("/seller/registration"));
+      }
+    });
+
     const draft = getSellerDraft();
     setInitialMedia({
       kitchenPhotos: draft.kitchenPhotos || [null, null, null, null],
@@ -60,7 +66,9 @@ function MediaGalleryContent() {
 
   return (
     <SellerLayout
-      currentStep={4}
+      currentStep={5}
+      totalSteps={6}
+      backHref={sellerRoute("/seller/legal-documents")}
       activeSidebarItem="registration"
       pageTitle="Neo Cloud Room Onboarding"
     >

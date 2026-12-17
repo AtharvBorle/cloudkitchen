@@ -19,11 +19,12 @@ export interface SellerStepperProps {
 }
 
 const DEFAULT_STEPS: StepItem[] = [
-  { id: 1, label: "Account", href: sellerRoute("/seller/account-information") },
-  { id: 2, label: "Business", href: sellerRoute("/seller/business-information") },
-  { id: 3, label: "Legal", href: sellerRoute("/seller/legal-documents") },
-  { id: 4, label: "Media", href: sellerRoute("/seller/media-gallery") },
-  { id: 5, label: "Confirm", href: sellerRoute("/seller/confirm-registration") },
+  { id: 1, label: "Plan & Pay", href: sellerRoute("/seller/registration") },
+  { id: 2, label: "Account", href: sellerRoute("/seller/account-information") },
+  { id: 3, label: "Business", href: sellerRoute("/seller/business-information") },
+  { id: 4, label: "Legal", href: sellerRoute("/seller/legal-documents") },
+  { id: 5, label: "Media", href: sellerRoute("/seller/media-gallery") },
+  { id: 6, label: "Confirm", href: sellerRoute("/seller/confirm-registration") },
 ];
 
 export const SellerStepper: React.FC<SellerStepperProps> = ({
@@ -45,10 +46,10 @@ export const SellerStepper: React.FC<SellerStepperProps> = ({
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "flex-start",
-        gap: 14,
+        gap: 10,
         padding: "32px 0 24px 0",
         width: "100%",
-        maxWidth: 700,
+        maxWidth: 820,
         margin: "0 auto",
         boxSizing: "border-box",
       }}
@@ -136,7 +137,7 @@ export const SellerStepper: React.FC<SellerStepperProps> = ({
                 className={styles.stepDivider}
                 style={{
                   height: 1,
-                  width: 44,
+                  width: 24,
                   backgroundColor: "#e2e8f0",
                   flexShrink: 0,
                 }}

@@ -7,7 +7,7 @@ import {
   BusinessInformation,
   BusinessInformationData,
 } from "@/components/seller";
-import { getSellerDraft, saveSellerDraft } from "@/lib/seller-registration-store";
+import { getSellerDraft, saveSellerDraft, ensureSubscriptionStepCompleted } from "@/lib/seller-registration-store";
 import { sellerRoute } from "@/lib/portal-urls";
 
 function BusinessInfoContent() {
@@ -26,19 +26,24 @@ function BusinessInfoContent() {
   });
 
   useEffect(() => {
-    const draft = getSellerDraft();
-    setBusinessData({
-      businessName: draft.businessName || "",
-      sellerType: draft.sellerType || "FOOD",
-      categories: Array.isArray(draft.categories) ? draft.categories : [],
-      foodType: draft.foodType || "BOTH",
-      address: draft.address || "",
-      city: draft.city || "Pune",
-      pincode: draft.pincode || "411038",
-      locationCoordinates: draft.locationCoordinates || { lat: 18.5204, lng: 73.8567 },
-      isLocationPinned: draft.isLocationPinned ?? true,
+    ensureSubscriptionStepCompleted().then(({ completed, draft }) => {
+      if (!completed) {
+        router.replace(sellerRoute("/seller/registration"));
+        return;
+      }
+      setBusinessData({
+        businessName: draft.businessName || "",
+        sellerType: draft.sellerType || "FOOD",
+        categories: Array.isArray(draft.categories) ? draft.categories : [],
+        foodType: draft.foodType || "BOTH",
+        address: draft.address || "",
+        city: draft.city || "Pune",
+        pincode: draft.pincode || "411038",
+        locationCoordinates: draft.locationCoordinates || { lat: 18.5204, lng: 73.8567 },
+        isLocationPinned: draft.isLocationPinned ?? true,
+      });
     });
-  }, []);
+  }, [router]);
 
   const handleContinue = (data: BusinessInformationData) => {
     saveSellerDraft({
@@ -65,7 +70,9 @@ function BusinessInfoContent() {
 
   return (
     <SellerLayout
-      currentStep={2}
+      currentStep={3}
+      totalSteps={6}
+      backHref={sellerRoute("/seller/account-information")}
       activeSidebarItem="registration"
       pageTitle="Neo Cloud Room Onboarding"
     >

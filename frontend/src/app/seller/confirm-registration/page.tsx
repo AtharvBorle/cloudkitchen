@@ -12,6 +12,7 @@ import {
   clearSellerDraft,
   dataUrlToFile,
   hydrateSellerDraftAsync,
+  ensureSubscriptionStepCompleted,
   SellerRegistrationDraft,
 } from "@/lib/seller-registration-store";
 import { fetchApi } from "@/lib/fetch-api";
@@ -25,6 +26,12 @@ export default function ConfirmRegistrationPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
+    ensureSubscriptionStepCompleted().then(({ completed }) => {
+      if (!completed) {
+        router.replace(sellerRoute("/seller/registration"));
+      }
+    });
+
     const syncDraft = () => {
       const currentDraft = getSellerDraft();
       setDraft(currentDraft);
@@ -43,12 +50,17 @@ export default function ConfirmRegistrationPage() {
     syncDraft();
     window.addEventListener("focus", syncDraft);
     return () => window.removeEventListener("focus", syncDraft);
-  }, []);
+  }, [router]);
 
   const handleSubmit = async () => {
     const activeDraft = { ...(draft || {}), ...(getSellerDraft() || {}) };
     if (!activeDraft) return;
     setErrorMessage(null);
+
+    if (!activeDraft.isSubscriptionPaid || !activeDraft.preRegPaymentToken) {
+      setErrorMessage("Please complete Step 1 (Platform Subscription & Payment) before submitting.");
+      return;
+    }
 
     // Validation
     if (!activeDraft.ownerName || !activeDraft.email || !activeDraft.password) {
@@ -122,6 +134,14 @@ export default function ConfirmRegistrationPage() {
       // Legal & Banking
       formData.append("bankAccountNumber", activeDraft.bankAccountNumber || "");
       formData.append("ifscCode", activeDraft.ifscCode || "");
+
+      // Pre-Registration Subscription Payment Token (Step 1)
+      if (activeDraft.preRegPaymentToken) {
+        formData.append("preRegPaymentToken", activeDraft.preRegPaymentToken);
+      }
+      if (activeDraft.selectedPlanId) {
+        formData.append("selectedPlanId", activeDraft.selectedPlanId);
+      }
 
       // Attach document files (single canonical key each to prevent duplicate payloads)
       if (activeDraft.identityProofDataUrl && activeDraft.identityProofDataUrl.startsWith("data:")) {
@@ -207,7 +227,7 @@ export default function ConfirmRegistrationPage() {
         const nextUrl = trackingId
           ? `/seller/registration-submitted?trackingId=${encodeURIComponent(trackingId)}`
           : "/seller/registration-submitted";
-        router.push(nextUrl);
+        router.push(sellerRoute(nextUrl));
       } else {
         const lowerMsg = (data?.message || data?.error || "").toLowerCase();
         if (
@@ -251,7 +271,9 @@ export default function ConfirmRegistrationPage() {
 
   return (
     <SellerLayout
-      currentStep={5}
+      currentStep={6}
+      totalSteps={6}
+      backHref={sellerRoute("/seller/media-gallery")}
       activeSidebarItem="registration"
       pageTitle="Neo Cloud Room Onboarding"
     >

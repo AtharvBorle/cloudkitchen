@@ -3,12 +3,13 @@
   flex-direction: row !important;
   align-items: center !important;
   justify-content: flex-start !important;
-  gap: 14px;
+  gap: 10px;
   padding: 0 0 24px 0 !important;
   width: 100%;
-  max-width: 700px !important;
+  max-width: 820px !important;
   margin: 0 auto !important;
   box-sizing: border-box;
+  overflow-x: auto;
 }
 
 .stepItem {
@@ -71,7 +72,7 @@
 
 .stepDivider {
   height: 1px;
-  width: 44px;
+  width: 24px;
   background-color: #e2e8f0;
   flex-shrink: 0;
 }
