@@ -14703,7 +14703,7 @@ export const swaggerSpec = {
           "Seller-Profile"
         ],
         "summary": "Get Seller Kitchen Readiness Checklist",
-        "description": "Returns the 7-step onboarding readiness checklist (card photo, cover image, delivery radius, operating hours, UPI ID, delivery agent, menu items).",
+        "description": "Returns the 8-step post-approval readiness checklist (Step 1: platform subscription & payment, card photo, cover image, delivery radius, operating hours, UPI ID, delivery agent, menu items).",
         "security": [
           {
             "BearerAuth": []

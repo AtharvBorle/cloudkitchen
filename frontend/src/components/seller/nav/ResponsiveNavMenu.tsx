@@ -113,6 +113,13 @@ export const ResponsiveNavMenu: React.FC<ResponsiveNavMenuProps> = ({
       }
     }
     loadStatus();
+    const handleSubUpdated = () => {
+      loadStatus();
+    };
+    window.addEventListener("subscription-updated", handleSubUpdated);
+    return () => {
+      window.removeEventListener("subscription-updated", handleSubUpdated);
+    };
   }, []);
 
   const handleNavItemClick = (e: React.MouseEvent, item: NavItemConfig) => {
