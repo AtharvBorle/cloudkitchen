@@ -8,7 +8,8 @@ import { validateKitchenName } from "@/lib/kitchen-validation";
 import { isGracePeriodExpired, anonymizeUserAccount, restoreAccountIfWithinGracePeriod } from "@/lib/account-deletion";
 import { generate6DigitOtp, setOtp, verifyOtp, consumeOtp, isMasterOtpEnabled, MASTER_OTP } from "@/lib/otpStore";
 import { sendOtpSms } from "@/lib/smsService";
-import { sendSellerApplicationSubmittedEmail, sendPasswordChangedEmail, sendPasswordResetEmailOtp } from "@/lib/emailService";
+import { sendSellerApplicationSubmittedEmail, sendSellerSubscriptionInvoiceEmail, sendPasswordChangedEmail, sendPasswordResetEmailOtp } from "@/lib/emailService";
+import { verifyOnboardingPaymentToken, type OnboardingPaymentTokenPayload } from "@/controllers/sellerSubscriptionController";
 
 export const registerUser = async (req: Request) => {
     const contentType = req.headers.get('content-type') || "";
@@ -19,6 +20,7 @@ export const registerUser = async (req: Request) => {
     let kitchenImages: string[] = [];
     let cuisineImages: string[] = [];
     let roomImages: string[] = [];
+    let preRegPaymentToken: string | null = null;
 
     if (contentType.includes('application/json')) {
         const body = await req.json();
@@ -83,6 +85,9 @@ export const registerUser = async (req: Request) => {
         if (Array.isArray(body.cuisinePhotos)) cuisineImages = body.cuisinePhotos.filter(Boolean);
         if (Array.isArray(body.roomImages)) roomImages = body.roomImages;
         if (Array.isArray(body.roomPhotos)) roomImages = body.roomPhotos.filter(Boolean);
+        if (typeof body.preRegPaymentToken === "string" && body.preRegPaymentToken.trim()) {
+            preRegPaymentToken = body.preRegPaymentToken.trim();
+        }
     } else {
         const formData = await req.formData();
 
@@ -113,6 +118,10 @@ export const registerUser = async (req: Request) => {
         finalAddressLandmark = (formData.get("addressLandmark") || "") as string;
         finalBusinessCategory = (formData.get("businessCategory") || formData.get("sellerType") || "FOOD") as string;
         finalFoodType = (formData.get("foodType") || "BOTH") as string;
+        const rawPaymentToken = formData.get("preRegPaymentToken");
+        if (typeof rawPaymentToken === "string" && rawPaymentToken.trim()) {
+            preRegPaymentToken = rawPaymentToken.trim();
+        }
 
         const rawLat = formData.get("latitude") || formData.get("lat");
         const rawLng = formData.get("longitude") || formData.get("lng");
@@ -283,6 +292,28 @@ export const registerUser = async (req: Request) => {
         }
     }
 
+    let verifiedOnboardingSub: OnboardingPaymentTokenPayload | null = null;
+    if (finalRole === "SELLER" && preRegPaymentToken) {
+        verifiedOnboardingSub = verifyOnboardingPaymentToken(preRegPaymentToken);
+        const existingPlan = await db.subscriptionPlan.findUnique({
+            where: { id: verifiedOnboardingSub.planId }
+        });
+        if (!existingPlan) {
+            throw new ApiError("Selected subscription plan is no longer available.", 404);
+        }
+        const duplicatePayment = await db.subscription.findFirst({
+            where: {
+                OR: [
+                    { razorpayOrderId: verifiedOnboardingSub.razorpayOrderId },
+                    { razorpayPaymentId: verifiedOnboardingSub.razorpayPaymentId },
+                ]
+            }
+        });
+        if (duplicatePayment) {
+            throw new ApiError("This subscription payment has already been linked to another seller account.", 409);
+        }
+    }
+
     const passwordHash = await bcrypt.hash(finalPassword, 10);
 
     // Normalize city and pincode from address if empty
@@ -346,6 +377,35 @@ export const registerUser = async (req: Request) => {
                     }
                 });
                 console.log("Seller profile created successfully with tracking ID:", generatedTrackingId);
+
+                if (verifiedOnboardingSub) {
+                    const validUntil = new Date();
+                    validUntil.setMonth(validUntil.getMonth() + (verifiedOnboardingSub.durationMonths || 1));
+
+                    await (tx as any).subscription.create({
+                        data: {
+                            sellerId: createdSellerProfile.id,
+                            planId: verifiedOnboardingSub.planId,
+                            status: "ACTIVE",
+                            amount: verifiedOnboardingSub.amountPaid,
+                            validUntil,
+                            razorpayOrderId: verifiedOnboardingSub.razorpayOrderId,
+                            razorpayPaymentId: verifiedOnboardingSub.razorpayPaymentId,
+                            appliedCoupon: verifiedOnboardingSub.couponCode || null,
+                        }
+                    });
+
+                    if (verifiedOnboardingSub.couponCode) {
+                        try {
+                            await tx.subscriptionCoupon.update({
+                                where: { code: verifiedOnboardingSub.couponCode.toUpperCase() },
+                                data: { currentUsage: { increment: 1 } }
+                            });
+                        } catch (couponErr) {
+                            console.warn("Coupon usage increment skipped during onboarding:", couponErr);
+                        }
+                    }
+                }
             }
 
             return {
@@ -371,6 +431,23 @@ export const registerUser = async (req: Request) => {
                 category: finalBusinessCategory || "FOOD",
                 phone: finalPhone || ""
             }).catch((err) => console.error("[EmailService] Failed to send seller application submitted email:", err));
+
+            if (verifiedOnboardingSub) {
+                const validUntil = new Date();
+                validUntil.setMonth(validUntil.getMonth() + (verifiedOnboardingSub.durationMonths || 1));
+                sendSellerSubscriptionInvoiceEmail({
+                    sellerName: result.user.name,
+                    sellerEmail: result.user.email,
+                    businessName: result.sellerProfile.businessName || "Your Kitchen",
+                    planName: verifiedOnboardingSub.planName,
+                    planCategory: verifiedOnboardingSub.planCategory || "General",
+                    amountPaid: verifiedOnboardingSub.amountPaid,
+                    invoiceNumber: `INV-${verifiedOnboardingSub.razorpayPaymentId.slice(-8).toUpperCase()}`,
+                    invoiceDate: new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }),
+                    validUntil: validUntil.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }),
+                    paymentId: verifiedOnboardingSub.amountPaid <= 0 ? "100% Coupon (Free)" : verifiedOnboardingSub.razorpayPaymentId,
+                }).catch((err) => console.error("[EmailService] Failed to send onboarding subscription invoice email:", err));
+            }
         }
 
         return result;
