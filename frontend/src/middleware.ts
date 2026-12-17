@@ -79,6 +79,7 @@ function isPublicSellerInternalPath(internalPath: string): boolean {
     internalPath.startsWith("/seller/login/") ||
     internalPath.startsWith("/seller/res/login/") ||
     internalPath === "/auth/login/seller" ||
+    internalPath.startsWith("/seller/register") ||
     internalPath.startsWith("/seller/registration") ||
     internalPath.startsWith("/seller/account-information") ||
     internalPath.startsWith("/seller/business-information") ||
@@ -202,6 +203,12 @@ export async function middleware(request: NextRequest) {
     }
     if (pathname === "/res/tc") {
       return NextResponse.rewrite(buildRewriteUrl(`/seller/res/tc${search}`));
+    }
+    if (pathname === "/business-informaiton") {
+      return NextResponse.redirect(buildPublicUrl(`/business-information${search}`));
+    }
+    if (pathname === "/confirm-information") {
+      return NextResponse.redirect(buildPublicUrl(`/confirm-registration${search}`));
     }
 
     // Strip redundant /seller prefix on top-level GETs for clean URLs (seller.neocloudbites.com/orders)
@@ -367,6 +374,29 @@ export async function middleware(request: NextRequest) {
   // =========================================================================
   // PORTAL 3: CUSTOMER / MAIN DOMAIN (neocloudbites.com, dev.neocloudbites.com, localhost)
   // =========================================================================
+
+  // Legacy root Seller onboarding aliases -> redirect to Seller subdomain (or /seller/* on IP fallback)
+  const rootSellerOnboardingAliases: Record<string, string> = {
+    "/business-information": "/business-information",
+    "/business-informaiton": "/business-information",
+    "/account-information": "/account-information",
+    "/legal-documents": "/legal-documents",
+    "/media-gallery": "/media-gallery",
+    "/confirm-registration": "/confirm-registration",
+    "/confirm-information": "/confirm-registration",
+  };
+  if (rootSellerOnboardingAliases[pathname]) {
+    const cleanTarget = rootSellerOnboardingAliases[pathname];
+    if (supportsSubdomains(singleHost)) {
+      const sellerOrigin = getPortalOrigin("seller", singleHost, proto);
+      return NextResponse.redirect(buildPublicUrl(`${cleanTarget}${search}`, sellerOrigin));
+    }
+    return NextResponse.redirect(buildPublicUrl(`/seller${cleanTarget}${search}`));
+  }
+
+  if (pathname === "/faq") {
+    return NextResponse.redirect(buildPublicUrl(`/support${search}`));
+  }
 
   // Redirect seller & rider routes from main domain to their dedicated subdomains (when host supports subdomains)
   if (supportsSubdomains(singleHost)) {
