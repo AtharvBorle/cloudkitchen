@@ -1,20 +1,7 @@
 "use client";
 
 export interface SellerRegistrationDraft {
-  // Step 1: Subscription Plan & Payment
-  isSubscriptionPaid?: boolean;
-  selectedPlanId?: string;
-  selectedPlanName?: string;
-  selectedPlanCategory?: string;
-  selectedPlanPrice?: number;
-  selectedPlanDurationMonths?: number;
-  subscriptionAmountPaid?: number;
-  appliedCouponCode?: string;
-  razorpayOrderId?: string;
-  razorpayPaymentId?: string;
-  preRegPaymentToken?: string;
-
-  // Step 2: Account
+  // Step 1: Account
   ownerName: string;
   email: string;
   phone: string;
@@ -57,18 +44,6 @@ const IDB_DB_NAME = "NeoSellerDB";
 const IDB_STORE_NAME = "registration_draft";
 
 export const DEFAULT_SELLER_DRAFT: SellerRegistrationDraft = {
-  isSubscriptionPaid: false,
-  selectedPlanId: "",
-  selectedPlanName: "",
-  selectedPlanCategory: "",
-  selectedPlanPrice: 0,
-  selectedPlanDurationMonths: 1,
-  subscriptionAmountPaid: 0,
-  appliedCouponCode: "",
-  razorpayOrderId: "",
-  razorpayPaymentId: "",
-  preRegPaymentToken: "",
-
   ownerName: "",
   email: "",
   phone: "",
@@ -159,12 +134,7 @@ export function getSellerDraft(): SellerRegistrationDraft {
 
   const memory = getGlobalMemoryDraft();
   // If memory already has values populated, prefer memory
-  if (
-    memory.isSubscriptionPaid ||
-    memory.ownerName ||
-    memory.businessName ||
-    memory.kitchenPhotos?.some(Boolean)
-  ) {
+  if (memory.ownerName || memory.businessName || memory.kitchenPhotos?.some(Boolean)) {
     return memory;
   }
 
@@ -260,25 +230,6 @@ export function saveSellerDraft(partial: Partial<SellerRegistrationDraft>): Sell
   }
 
   return updated;
-}
-
-export function hasCompletedSubscriptionStep(draft?: SellerRegistrationDraft | null): boolean {
-  return Boolean(draft?.isSubscriptionPaid && draft?.preRegPaymentToken);
-}
-
-export async function ensureSubscriptionStepCompleted(): Promise<{
-  completed: boolean;
-  draft: SellerRegistrationDraft;
-}> {
-  const syncDraft = getSellerDraft();
-  if (hasCompletedSubscriptionStep(syncDraft)) {
-    return { completed: true, draft: syncDraft };
-  }
-  const hydrated = await hydrateSellerDraftAsync();
-  return {
-    completed: hasCompletedSubscriptionStep(hydrated),
-    draft: hydrated,
-  };
 }
 
 export function clearSellerDraft(): void {
