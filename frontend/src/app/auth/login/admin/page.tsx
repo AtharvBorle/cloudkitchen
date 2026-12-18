@@ -145,7 +145,7 @@ export default function AdminLoginPage() {
                 </form>
 
                 <div className="auth-footer-text">
-                    <Link href="/auth/forgot-password" style={{ color: 'var(--text-muted)' }}>Forgot Password?</Link>
+                    <Link href="/auth/forgot-password?type=admin" style={{ color: 'var(--text-muted)' }}>Forgot Password?</Link>
                 </div>
             </div>
         </div>

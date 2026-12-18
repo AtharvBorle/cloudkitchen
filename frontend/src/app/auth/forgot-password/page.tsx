@@ -32,12 +32,17 @@ function ForgotPasswordForm() {
         }
     }, []);
     const hostPortal = getPortalFromHost(host);
-    const isSeller = searchParams.get("type") === "seller" || hostPortal === "seller";
-    const isDelivery = searchParams.get("type") === "delivery" || hostPortal === "rider";
+    const typeParam = (searchParams.get("type") || "").toLowerCase();
+    const isSeller = typeParam === "seller" || hostPortal === "seller";
+    const isDelivery = typeParam === "delivery" || hostPortal === "rider";
+    const isAdmin = typeParam === "admin" || typeParam === "superadmin";
+    const targetRole = isSeller ? "SELLER" : isDelivery ? "DELIVERY" : isAdmin ? "ADMIN" : "USER";
     const loginPath = isSeller
         ? sellerRoute("/login", host)
         : isDelivery
         ? riderRoute("/login", host)
+        : isAdmin
+        ? "/auth/login/admin"
         : "/login";
 
     // Step state: 1 = Enter Identifier, 2 = Verify OTP & Set Password, 3 = Success
@@ -80,7 +85,7 @@ function ForgotPasswordForm() {
 
         let payload: any = {
             method,
-            role: isSeller ? "SELLER" : isDelivery ? "DELIVERY" : "USER",
+            role: targetRole,
         };
 
         if (method === "email") {
@@ -136,7 +141,7 @@ function ForgotPasswordForm() {
 
         const payload: any = {
             method,
-            role: isSeller ? "SELLER" : isDelivery ? "DELIVERY" : "USER",
+            role: targetRole,
         };
 
         if (method === "email") {
@@ -206,7 +211,7 @@ function ForgotPasswordForm() {
                     otp: otp.trim(),
                     newPassword: newPassword.trim(),
                     confirmPassword: confirmPassword.trim(),
-                    role: isSeller ? "SELLER" : isDelivery ? "DELIVERY" : "USER",
+                    role: targetRole,
                 }),
             });
 
@@ -288,6 +293,21 @@ function ForgotPasswordForm() {
                             marginBottom: "8px"
                         }}>
                             Owner / Seller Portal
+                        </div>
+                    )}
+                    {isAdmin && (
+                        <div style={{
+                            display: "inline-block",
+                            padding: "3px 10px",
+                            backgroundColor: "#F1F5F9",
+                            color: "#1E293B",
+                            fontSize: "0.75rem",
+                            fontWeight: "700",
+                            borderRadius: "12px",
+                            border: "1px solid #CBD5E1",
+                            marginBottom: "8px"
+                        }}>
+                            Admin / Superadmin Portal
                         </div>
                     )}
 
@@ -834,7 +854,7 @@ function ForgotPasswordForm() {
                                 transition: "all 0.2s"
                             }}
                         >
-                            <span>Back to {isSeller ? "Owner Login" : "Login"}</span>
+                            <span>Back to {isSeller ? "Owner Login" : isAdmin ? "Admin Login" : "Login"}</span>
                             <ArrowRight size={18} />
                         </button>
                     </div>
@@ -855,7 +875,7 @@ function ForgotPasswordForm() {
                                 gap: "6px"
                             }}
                         >
-                            <ArrowLeft size={16} /> Back to {isSeller ? "Owner Login" : "Login"}
+                            <ArrowLeft size={16} /> Back to {isSeller ? "Owner Login" : isAdmin ? "Admin Login" : "Login"}
                         </Link>
                     </div>
                 )}
