@@ -31,6 +31,7 @@ import { QRCodeCanvas } from "qrcode.react";
 import { fetchApi } from "@/lib/fetch-api";
 import { validateUpiId } from "@/lib/upi-validation";
 import { compressImage } from "@/lib/image-compression";
+import { MAX_DISH_DESCRIPTION_WORDS, countDishDescriptionWords } from "@/lib/dish-validation";
 import { useRoomModule } from "@/context/RoomModuleContext";
 import styles from "./SellerReadinessChecklist.module.css";
 import { sellerRoute } from "@/lib/portal-urls";
@@ -706,6 +707,11 @@ export default function SellerReadinessChecklist({
     }
     if (!description.trim()) {
       setErrorMessage("Please enter a short dish description.");
+      return;
+    }
+    const descWordCount = countDishDescriptionWords(description);
+    if (descWordCount > MAX_DISH_DESCRIPTION_WORDS) {
+      setErrorMessage(`Description must not exceed ${MAX_DISH_DESCRIPTION_WORDS} words. Currently ${descWordCount} words.`);
       return;
     }
     if (menuImageFile && menuImageFile.size > MAX_IMAGE_SIZE) {
@@ -1842,9 +1848,20 @@ export default function SellerReadinessChecklist({
               </div>
 
               <div className={styles.formGroup}>
-                <label className={styles.formLabel}>Description *</label>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
+                  <label className={styles.formLabel} style={{ marginBottom: 0 }}>Description *</label>
+                  {(() => {
+                    const count = countDishDescriptionWords(menuForm.description);
+                    const isOverLimit = count > MAX_DISH_DESCRIPTION_WORDS;
+                    return (
+                      <span style={{ fontSize: "0.75rem", color: isOverLimit ? "#EF4444" : "#64748B", fontWeight: isOverLimit ? 700 : 500 }}>
+                        {count}/{MAX_DISH_DESCRIPTION_WORDS} words
+                      </span>
+                    );
+                  })()}
+                </div>
                 <textarea
-                  placeholder="Describe your dish, key ingredients, preparation style, and spice level..."
+                  placeholder={`Describe your dish, key ingredients, preparation style, and spice level (max ${MAX_DISH_DESCRIPTION_WORDS} words)...`}
                   value={menuForm.description}
                   onChange={(e) => setMenuForm({ ...menuForm, description: e.target.value })}
                   className={styles.formTextarea}
