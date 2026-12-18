@@ -126,7 +126,16 @@ export const SecureCheckout: React.FC<SecureCheckoutProps> = ({
   const router = useRouter();
   const { data: session, status } = useSession();
   const { cartItems, cartTotal, clearCart, syncCartWithLiveMenu } = useCart();
-  const { defaultAddress, openLocationModal, detectGpsLocation } = useLocation();
+  const {
+    defaultAddress,
+    savedAddresses: locationSavedAddresses,
+    isLoading: isLocationLoading,
+    openLocationModal,
+    selectAddress,
+    setGuestLocation,
+    detectGpsLocation,
+  } = useLocation();
+  const lastSyncedLocationSigRef = useRef<string>("");
 
   // Sync with live seller prices on mount
   useEffect(() => {
@@ -168,6 +177,51 @@ export const SecureCheckout: React.FC<SecureCheckoutProps> = ({
   const [isSellerClosed, setIsSellerClosed] = useState<boolean>(false);
   const [sellerDetails, setSellerDetails] = useState<any>(null);
 
+  const buildLocationSig = (addr: any): string => {
+    if (!addr) return "";
+    const latStr = addr.latitude != null && !isNaN(Number(addr.latitude)) ? Number(addr.latitude).toFixed(5) : "";
+    const lngStr = addr.longitude != null && !isNaN(Number(addr.longitude)) ? Number(addr.longitude).toFixed(5) : "";
+    return [
+      addr.id || "",
+      addr.pincode || "",
+      latStr,
+      lngStr,
+      addr.street || "",
+      addr.locality || "",
+      addr.formattedAddress || "",
+      addr.houseNumber || "",
+    ].join("|");
+  };
+
+  const formatStreetFromLocation = (addr: any): string => {
+    const rawParts = [addr.houseNumber, addr.street, addr.locality, addr.landmark]
+      .map((p) => (typeof p === "string" ? p.trim() : ""))
+      .filter(Boolean);
+    const uniqueParts: string[] = [];
+    for (const part of rawParts) {
+      const lower = part.toLowerCase();
+      if (!uniqueParts.some((u) => u.toLowerCase() === lower || u.toLowerCase().includes(lower))) {
+        uniqueParts.push(part);
+      }
+    }
+    return uniqueParts.join(", ") || addr.formattedAddress || addr.city || "";
+  };
+
+  const mapRawSavedAddress = (a: any): SavedAddressItem => ({
+    id: a.id,
+    type: a.type || "Home",
+    houseNumber: a.houseNumber || "",
+    street: a.street || "",
+    landmark: a.landmark || "",
+    pincode: a.pincode || "",
+    city: a.city || "Pune",
+    latitude: a.latitude != null ? Number(a.latitude) : (getPincodeCoordinates(a.pincode)?.lat ?? null),
+    longitude: a.longitude != null ? Number(a.longitude) : (getPincodeCoordinates(a.pincode)?.lng ?? null),
+    isDefault: Boolean(a.isDefault),
+    recipientName: a.recipientName || session?.user?.name || "Registered User",
+    recipientPhone: a.recipientPhone || (session?.user as any)?.phone || "",
+  });
+
   // Fetch Saved Addresses from User Settings
   useEffect(() => {
     let isMounted = true;
@@ -184,37 +238,11 @@ export const SecureCheckout: React.FC<SecureCheckoutProps> = ({
           const data = await res.json();
           const list = data.data?.addresses || data.addresses || data.data || [];
           if (Array.isArray(list) && list.length > 0) {
-            const mapped: SavedAddressItem[] = list.map((a: any) => ({
-              id: a.id,
-              type: a.type || "Home",
-              houseNumber: a.houseNumber || "",
-              street: a.street || "",
-              landmark: a.landmark || "",
-              pincode: a.pincode || "",
-              city: a.city || "Pune",
-              latitude: a.latitude != null ? Number(a.latitude) : (getPincodeCoordinates(a.pincode)?.lat ?? null),
-              longitude: a.longitude != null ? Number(a.longitude) : (getPincodeCoordinates(a.pincode)?.lng ?? null),
-              isDefault: Boolean(a.isDefault),
-              recipientName: a.recipientName || session?.user?.name || "Registered User",
-              recipientPhone: a.recipientPhone || (session?.user as any)?.phone || "",
-            }));
+            const mapped: SavedAddressItem[] = list.map(mapRawSavedAddress);
             const sortedMapped = [...mapped].sort((a, b) => (b.isDefault ? 1 : 0) - (a.isDefault ? 1 : 0));
             setSavedAddresses(sortedMapped);
-            setAddressMode("saved");
-
-            // Auto-select default or first address
-            const defaultItem = sortedMapped.find((m) => m.isDefault) || sortedMapped[0];
-            if (defaultItem) {
-              setSelectedSavedAddressId(defaultItem.id);
-              setSelectedAddressType(defaultItem.type || "Home");
-              const formatted = `${defaultItem.houseNumber ? defaultItem.houseNumber + ", " : ""}${defaultItem.street}${defaultItem.landmark ? ", Near " + defaultItem.landmark : ""}`;
-              setStreetAddress(formatted);
-              setCity(defaultItem.city || "Pune");
-              setPostalCode(defaultItem.pincode);
-              if (defaultItem.recipientName) setFullName(defaultItem.recipientName);
-              if (defaultItem.recipientPhone) setPhoneNumber(defaultItem.recipientPhone);
-            }
           } else {
+            setSavedAddresses([]);
             setAddressMode("manual");
           }
         }
@@ -232,7 +260,17 @@ export const SecureCheckout: React.FC<SecureCheckoutProps> = ({
     };
   }, [status, session]);
 
-  const selectSavedAddress = (addr: SavedAddressItem) => {
+  // Keep Checkout savedAddresses synced whenever LocationProvider updates savedAddresses (e.g. after adding in LocationModal)
+  useEffect(() => {
+    if (status === "authenticated" && Array.isArray(locationSavedAddresses) && locationSavedAddresses.length > 0) {
+      const mapped = locationSavedAddresses.map(mapRawSavedAddress);
+      const sorted = [...mapped].sort((a, b) => (b.isDefault ? 1 : 0) - (a.isDefault ? 1 : 0));
+      setSavedAddresses(sorted);
+    }
+  }, [locationSavedAddresses, status, session]);
+
+  const applySavedAddressToForm = (addr: SavedAddressItem) => {
+    setAddressMode("saved");
     setSelectedSavedAddressId(addr.id);
     setSelectedAddressType(addr.type || "Home");
     const formatted = `${addr.houseNumber ? addr.houseNumber + ", " : ""}${addr.street}${addr.landmark ? ", Near " + addr.landmark : ""}`;
@@ -241,6 +279,13 @@ export const SecureCheckout: React.FC<SecureCheckoutProps> = ({
     setPostalCode(addr.pincode);
     if (addr.recipientName) setFullName(addr.recipientName);
     if (addr.recipientPhone) setPhoneNumber(addr.recipientPhone);
+
+    const pinInfo = getPincodeCoordinates(addr.pincode);
+    const latVal = addr.latitude != null && !isNaN(Number(addr.latitude)) ? Number(addr.latitude) : (pinInfo?.lat ?? null);
+    const lngVal = addr.longitude != null && !isNaN(Number(addr.longitude)) ? Number(addr.longitude) : (pinInfo?.lng ?? null);
+    setManualLat(latVal);
+    setManualLng(lngVal);
+    setHasPinnedLocation(Boolean(latVal !== null && lngVal !== null));
 
     setErrors((prev) => ({
       ...prev,
@@ -251,6 +296,75 @@ export const SecureCheckout: React.FC<SecureCheckoutProps> = ({
       phoneNumber: undefined,
       mapPin: undefined,
     }));
+  };
+
+  // Automatically continue Home Page / Cart delivery location by default and sync whenever LocationModal changes it
+  useEffect(() => {
+    if (loadingAddresses || isLocationLoading) return;
+
+    if (defaultAddress) {
+      const sig = buildLocationSig(defaultAddress);
+      if (sig === lastSyncedLocationSigRef.current) return;
+      lastSyncedLocationSigRef.current = sig;
+
+      const isCustomHomeOrModalLocation = ["guest-location", "gps-location", "default-user-location"].includes(defaultAddress.id || "");
+      const matchedSaved = !isCustomHomeOrModalLocation
+        ? savedAddresses.find((a) => a.id === defaultAddress.id)
+        : undefined;
+
+      if (matchedSaved) {
+        applySavedAddressToForm(matchedSaved);
+        return;
+      }
+
+      if (defaultAddress.pincode || (defaultAddress.latitude != null && defaultAddress.longitude != null)) {
+        setAddressMode("manual");
+        setSelectedSavedAddressId(null);
+        const resolvedStreet = formatStreetFromLocation(defaultAddress);
+        const resolvedPin = (defaultAddress.pincode || "").replace(/\D/g, "").slice(0, 6);
+        const pinInfo = resolvedPin ? getPincodeCoordinates(resolvedPin) : null;
+        const resolvedLat =
+          defaultAddress.latitude != null && !isNaN(Number(defaultAddress.latitude))
+            ? Number(defaultAddress.latitude)
+            : (pinInfo?.lat ?? null);
+        const resolvedLng =
+          defaultAddress.longitude != null && !isNaN(Number(defaultAddress.longitude))
+            ? Number(defaultAddress.longitude)
+            : (pinInfo?.lng ?? null);
+
+        if (resolvedStreet) setStreetAddress(resolvedStreet);
+        setCity(defaultAddress.city || pinInfo?.city || "Pune");
+        if (resolvedPin) setPostalCode(resolvedPin);
+        setManualLat(resolvedLat);
+        setManualLng(resolvedLng);
+        setHasPinnedLocation(Boolean(resolvedLat !== null && resolvedLng !== null));
+
+        setErrors((prev) => ({
+          ...prev,
+          streetAddress: undefined,
+          city: undefined,
+          postalCode: undefined,
+          mapPin: undefined,
+        }));
+        return;
+      }
+    }
+
+    // Fallback when no active home/cart location is set yet
+    if (savedAddresses.length > 0 && !selectedSavedAddressId && lastSyncedLocationSigRef.current === "") {
+      const defaultItem = savedAddresses.find((m) => m.isDefault) || savedAddresses[0];
+      if (defaultItem) {
+        lastSyncedLocationSigRef.current = buildLocationSig(defaultItem);
+        applySavedAddressToForm(defaultItem);
+      }
+    }
+  }, [defaultAddress, savedAddresses, loadingAddresses, isLocationLoading]);
+
+  const selectSavedAddress = (addr: SavedAddressItem) => {
+    lastSyncedLocationSigRef.current = buildLocationSig(addr);
+    applySavedAddressToForm(addr);
+    // Sync selection back to LocationProvider so Cart reflects the same active address
+    selectAddress(addr.id);
   };
 
   const handleSwitchToManualAddress = () => {
@@ -2743,30 +2857,53 @@ const loadRazorpayScript = (): Promise<boolean> => {
                             if (errors.mapPin) {
                               setErrors((prev) => ({ ...prev, mapPin: undefined }));
                             }
+                            let resolvedPin = postalCode.replace(/\D/g, "").slice(0, 6);
                             if (details?.pincode) {
                               const p = details.pincode.replace(/\D/g, "").slice(0, 6);
                               if (p.length === 6) {
+                                resolvedPin = p;
                                 setPostalCode(p);
                                 if (errors.postalCode) {
                                   setErrors((prev) => ({ ...prev, postalCode: undefined }));
                                 }
                               }
                             }
+                            const resolvedCity = details?.city || city || "Pune";
                             if (details?.city) {
                               setCity(details.city);
                               if (errors.city) {
                                 setErrors((prev) => ({ ...prev, city: undefined }));
                               }
                             }
+                            const streetVal = details?.street || details?.formattedAddress || streetAddress || "";
                             if (details?.street || details?.formattedAddress) {
-                              const streetVal = details.street || details.formattedAddress || "";
-                              if (streetVal) {
-                                setStreetAddress(streetVal);
+                              const nextStreet = details.street || details.formattedAddress || "";
+                              if (nextStreet) {
+                                setStreetAddress(nextStreet);
                               }
                               if (errors.streetAddress) {
                                 setErrors((prev) => ({ ...prev, streetAddress: undefined }));
                               }
                             }
+                            const resolvedLoc = details?.locality || details?.street || details?.formattedAddress || resolvedCity;
+                            lastSyncedLocationSigRef.current = buildLocationSig({
+                              id: "guest-location",
+                              pincode: resolvedPin,
+                              latitude: newLat,
+                              longitude: newLng,
+                              street: details?.street || streetVal,
+                              locality: resolvedLoc,
+                              formattedAddress: details?.formattedAddress || streetVal,
+                            });
+                            setGuestLocation(
+                              resolvedPin,
+                              resolvedLoc,
+                              resolvedCity,
+                              newLat,
+                              newLng,
+                              details?.street || streetVal,
+                              details?.formattedAddress || streetVal
+                            );
                           }}
                         />
                       </div>

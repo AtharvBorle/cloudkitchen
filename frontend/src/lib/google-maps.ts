@@ -48,6 +48,70 @@ let mapsConfigPromise: Promise<MapsConfigResponse | null> | null = null;
 let googleMapsScriptPromise: Promise<boolean> | null = null;
 let isAuthFailureRegistered = false;
 let googleMapsAuthFailed = false;
+let clientPlacesDisabled = false;
+
+export function markGoogleMapsAuthFailed() {
+  googleMapsAuthFailed = true;
+  clientPlacesDisabled = true;
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("google-maps-auth-failure"));
+  }
+}
+
+export function hasGoogleMapsAuthFailed(): boolean {
+  return googleMapsAuthFailed;
+}
+
+/**
+ * Watches a Google Map DOM container for Google's injected error dialog
+ * ("This page can't load Google Maps correctly" / .gm-err-container) and switches
+ * to the caller's Leaflet fallback automatically.
+ */
+export function attachGoogleMapErrorObserver(
+  container: HTMLElement | null,
+  onFailure: () => void
+): () => void {
+  if (typeof window === "undefined" || !container) return () => {};
+  let triggered = false;
+
+  const checkContainer = () => {
+    if (triggered) return true;
+    const hasErrDom = Boolean(
+      container.querySelector(".gm-err-container, .gm-err-title, .gm-err-message")
+    );
+    const text = container.innerText || "";
+    const hasErrText =
+      text.includes("This page can't load Google Maps correctly") ||
+      text.includes("Oops! Something went wrong.");
+    if (hasErrDom || hasErrText) {
+      triggered = true;
+      markGoogleMapsAuthFailed();
+      onFailure();
+      return true;
+    }
+    return false;
+  };
+
+  if (checkContainer()) return () => {};
+
+  const observer = new MutationObserver(() => {
+    if (checkContainer()) {
+      observer.disconnect();
+    }
+  });
+  observer.observe(container, { childList: true, subtree: true });
+
+  const timer = window.setTimeout(() => {
+    if (checkContainer()) {
+      observer.disconnect();
+    }
+  }, 2500);
+
+  return () => {
+    observer.disconnect();
+    window.clearTimeout(timer);
+  };
+}
 
 function cleanClientKey(raw?: string | null): string | null {
   if (!raw) return null;
@@ -335,12 +399,12 @@ async function fetchPlaceSuggestionsClient(
   query: string,
   options?: { lat?: number; lng?: number }
 ): Promise<PlacePredictionItem[] | null> {
-  if (typeof window === "undefined" || !query) return null;
+  if (typeof window === "undefined" || !query || googleMapsAuthFailed || clientPlacesDisabled) return null;
 
   if (!(window as any).google?.maps) {
     await loadGoogleMapsScript();
   }
-  if (!(window as any).google?.maps) {
+  if (!(window as any).google?.maps || googleMapsAuthFailed || clientPlacesDisabled) {
     return null;
   }
 
@@ -405,11 +469,23 @@ async function fetchPlaceSuggestionsClient(
       }
     }
   } catch (newErr) {
+    const errMsg = String((newErr as any)?.message || newErr || "").toLowerCase();
+    const isPermissionOrBillingError =
+      errMsg.includes("permission") ||
+      errMsg.includes("not activated") ||
+      errMsg.includes("not enabled") ||
+      errMsg.includes("denied") ||
+      errMsg.includes("rpcerror");
+    if (isPermissionOrBillingError) {
+      clientPlacesDisabled = true;
+      console.info("Google Places API unavailable for client key; falling back to server/OSM search.");
+      return null;
+    }
     console.warn("Places API (New) AutocompleteSuggestion failed, falling back to legacy:", newErr);
   }
 
-  // 2. Legacy AutocompleteService fallback
-  if ((window as any).google?.maps?.places?.AutocompleteService) {
+  // 2. Legacy AutocompleteService fallback (skipped once clientPlacesDisabled is set)
+  if (!clientPlacesDisabled && (window as any).google?.maps?.places?.AutocompleteService) {
     return new Promise((resolve) => {
       try {
         const service = new (window as any).google.maps.places.AutocompleteService();
@@ -428,6 +504,11 @@ async function fetchPlaceSuggestionsClient(
         }
 
         service.getPlacePredictions(request, (predictions: any[], status: any) => {
+          if (status === (window as any).google.maps.places.PlacesServiceStatus?.REQUEST_DENIED) {
+            clientPlacesDisabled = true;
+            resolve(null);
+            return;
+          }
           if (
             status === (window as any).google.maps.places.PlacesServiceStatus?.OK &&
             Array.isArray(predictions) &&
@@ -448,6 +529,7 @@ async function fetchPlaceSuggestionsClient(
           }
         });
       } catch (err) {
+        clientPlacesDisabled = true;
         console.warn("Client-side AutocompleteService failed:", err);
         resolve(null);
       }
@@ -463,12 +545,12 @@ async function fetchPlaceSuggestionsClient(
  * 2. Falls back to legacy PlacesService.getDetails.
  */
 async function fetchPlaceDetailsClient(placeId: string): Promise<NormalizedAddressDetails | null> {
-  if (typeof window === "undefined" || !placeId) return null;
+  if (typeof window === "undefined" || !placeId || googleMapsAuthFailed || clientPlacesDisabled) return null;
 
   if (!(window as any).google?.maps) {
     await loadGoogleMapsScript();
   }
-  if (!(window as any).google?.maps) return null;
+  if (!(window as any).google?.maps || googleMapsAuthFailed || clientPlacesDisabled) return null;
 
   // 1. Modern Places API (New): Place.fetchFields
   try {
@@ -504,11 +586,16 @@ async function fetchPlaceDetailsClient(placeId: string): Promise<NormalizedAddre
       }
     }
   } catch (newPlaceErr) {
+    const errMsg = String((newPlaceErr as any)?.message || newPlaceErr || "").toLowerCase();
+    if (errMsg.includes("permission") || errMsg.includes("not activated") || errMsg.includes("not enabled") || errMsg.includes("denied")) {
+      clientPlacesDisabled = true;
+      return null;
+    }
     console.warn("Places API (New) Place.fetchFields failed, falling back to legacy:", newPlaceErr);
   }
 
   // 2. Legacy PlacesService fallback
-  if ((window as any).google?.maps?.places?.PlacesService) {
+  if (!clientPlacesDisabled && (window as any).google?.maps?.places?.PlacesService) {
     return new Promise((resolve) => {
       try {
         const dummy = document.createElement("div");
