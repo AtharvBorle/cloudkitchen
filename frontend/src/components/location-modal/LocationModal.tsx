@@ -201,6 +201,10 @@ export const LocationModal: React.FC = () => {
       setLongitude(initialLng);
 
       setResolvedLocality(defaultAddress?.locality || defaultAddress?.street || pinCoords?.locality || "Pune Area");
+      setStreet(defaultAddress?.street || "");
+      setHouseNumber("");
+      setLandmark("");
+      setFormPincode(pin);
       setShowAddForm(false);
       setFeedback(null);
       setIsApplying(false);
@@ -230,6 +234,8 @@ export const LocationModal: React.FC = () => {
     }
     if (details?.street) {
       setStreet(details.street);
+    } else {
+      setStreet("");
     }
     const shortFormatted = formatShortDeliveryLocation(details as any);
     if (shortFormatted && shortFormatted !== "Select Location") {
@@ -813,9 +819,16 @@ export const LocationModal: React.FC = () => {
           }).catch(() => {});
         }
         if (typeof window !== "undefined") {
+          localStorage.setItem("user-manually-selected-location", "true");
+          localStorage.setItem("user-has-selected-location", "true");
+          localStorage.setItem("active-location-source", "saved");
+          if (newId) localStorage.setItem("active-selected-address-id", newId);
           localStorage.setItem("active-selected-pincode", cleanPin);
           localStorage.setItem("guest-pincode", cleanPin);
           if (street) localStorage.setItem("guest-locality", street.trim());
+          if (street) localStorage.setItem("guest-street", street.trim());
+          else localStorage.removeItem("guest-street");
+          localStorage.removeItem("guest-formatted-address");
           if (latitude !== null) localStorage.setItem("guest-lat", String(latitude));
           if (longitude !== null) localStorage.setItem("guest-lng", String(longitude));
           window.dispatchEvent(new Event("location-changed"));

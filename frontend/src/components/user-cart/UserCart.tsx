@@ -283,22 +283,29 @@ export const UserCart: React.FC<UserCartProps> = ({
 
   // Sync formatted current address from LocationProvider's defaultAddress or savedAddresses
   const formattedDefaultAddress = React.useMemo(() => {
-    if (defaultAddress) {
-      const parts = [defaultAddress.houseNumber, defaultAddress.street, defaultAddress.locality, defaultAddress.landmark].filter(Boolean);
-      const line = parts.join(", ");
-      if (line && defaultAddress.pincode) {
-        return `${line} - ${defaultAddress.pincode}`;
+    const formatAddressDisplay = (addr: any) => {
+      const rawParts = [addr.houseNumber, addr.street, addr.locality, addr.landmark]
+        .map((p) => (typeof p === "string" ? p.trim() : ""))
+        .filter(Boolean);
+      const uniqueParts: string[] = [];
+      for (const part of rawParts) {
+        const lowerPart = part.toLowerCase();
+        if (!uniqueParts.some((u) => u.toLowerCase() === lowerPart || u.toLowerCase().includes(lowerPart))) {
+          uniqueParts.push(part);
+        }
       }
-      return line || defaultAddress.pincode || defaultAddressProp || "No address selected";
+      const line = uniqueParts.join(", ") || addr.formattedAddress || "";
+      if (line && addr.pincode) {
+        return line.includes(addr.pincode) ? line : `${line} - ${addr.pincode}`;
+      }
+      return line || addr.pincode || defaultAddressProp || "No address selected";
+    };
+    if (defaultAddress) {
+      return formatAddressDisplay(defaultAddress);
     }
     if (savedAddresses && savedAddresses.length > 0) {
       const def = savedAddresses.find((a) => a.isDefault) || savedAddresses[0];
-      const parts = [def.houseNumber, def.street, def.locality, def.landmark].filter(Boolean);
-      const line = parts.join(", ");
-      if (line && def.pincode) {
-        return `${line} - ${def.pincode}`;
-      }
-      return line || def.pincode || defaultAddressProp || "No address selected";
+      return formatAddressDisplay(def);
     }
     return defaultAddressProp || "No address selected";
   }, [defaultAddress, defaultAddressProp, savedAddresses]);
@@ -3011,7 +3018,8 @@ export const UserCart: React.FC<UserCartProps> = ({
                   .map((addr) => {
                     const parts = [addr.houseNumber, addr.street, addr.locality, addr.landmark].filter(Boolean);
                     const fullAddr = `${parts.join(", ")} - ${addr.pincode}`;
-                    const isSelected = defaultAddress?.id === addr.id || (defaultAddress?.pincode === addr.pincode && addr.isDefault);
+                    const isGuestOrGps = ["guest-location", "gps-location", "default-user-location"].includes(defaultAddress?.id || "");
+                    const isSelected = defaultAddress?.id === addr.id || (!isGuestOrGps && defaultAddress?.pincode === addr.pincode && addr.isDefault);
                     return (
                       <div
                         key={addr.id}
