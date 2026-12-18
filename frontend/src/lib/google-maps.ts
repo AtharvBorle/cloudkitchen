@@ -163,33 +163,36 @@ export async function getGoogleMapsConfig(): Promise<MapsConfigResponse | null> 
 
   mapsConfigPromise = (async () => {
     try {
-      // 1. Direct client env check if available
-      const clientKey = cleanClientKey(process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY);
-      if (clientKey) {
-        return {
-          isConfigured: true,
-          apiKey: clientKey,
-          provider: "google_maps",
-          defaultCenter: { lat: 18.5204, lng: 73.8567, city: "Pune", state: "Maharashtra" },
-        };
-      }
-
-      // 2. Fetch server-configured key from backend
+      // 1. Prefer live server-configured key from backend so key rotations take effect without stale build-time bundles
       const res = await fetchApi("/api/public/maps/config");
       if (res.ok) {
         const json = await res.json();
         const cfg = json.data || json;
         const serverKey = cleanClientKey(cfg.apiKey);
-        return {
-          isConfigured: Boolean(cfg.isConfigured && serverKey),
-          apiKey: serverKey,
-          provider: serverKey ? (cfg.provider || "google_maps") : "openstreetmap",
-          defaultCenter: cfg.defaultCenter || { lat: 18.5204, lng: 73.8567, city: "Pune", state: "Maharashtra" },
-        };
+        if (cfg.isConfigured && serverKey) {
+          return {
+            isConfigured: true,
+            apiKey: serverKey,
+            provider: cfg.provider || "google_maps",
+            defaultCenter: cfg.defaultCenter || { lat: 18.5204, lng: 73.8567, city: "Pune", state: "Maharashtra" },
+          };
+        }
       }
     } catch (err) {
-      console.warn("Failed to retrieve Google Maps config:", err);
+      console.warn("Failed to retrieve Google Maps config from backend:", err);
     }
+
+    // 2. Fallback to build-time client env key if backend config was unavailable
+    const clientKey = cleanClientKey(process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY);
+    if (clientKey) {
+      return {
+        isConfigured: true,
+        apiKey: clientKey,
+        provider: "google_maps",
+        defaultCenter: { lat: 18.5204, lng: 73.8567, city: "Pune", state: "Maharashtra" },
+      };
+    }
+
     return {
       isConfigured: false,
       apiKey: null,
