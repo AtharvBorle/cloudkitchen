@@ -46,6 +46,7 @@ export default function SellerReadinessPage() {
             onCompleted={() => {
               router.push(sellerRoute("/seller/dashboard"));
             }}
+            onSubscriptionActivated={fetchStatus}
           />
         </main>
       </div>

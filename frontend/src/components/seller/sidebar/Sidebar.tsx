@@ -167,6 +167,13 @@ export default function SellerSidebar({
 
   useEffect(() => {
     fetchStatus();
+    const handleSubUpdated = () => {
+      fetchStatus();
+    };
+    window.addEventListener("subscription-updated", handleSubUpdated);
+    return () => {
+      window.removeEventListener("subscription-updated", handleSubUpdated);
+    };
   }, []);
 
   useEffect(() => {

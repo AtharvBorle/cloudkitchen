@@ -22,6 +22,7 @@ import { broadcastStockAlert } from '@/hooks/useSellerNotifications';
 import DishAddonsSelector, { SelectedAddonItem } from '../seller-menu/addons/DishAddonsSelector';
 import styles from './EditMenu.module.css';
 import { sellerRoute } from "@/lib/portal-urls";
+import { MAX_DISH_DESCRIPTION_WORDS, stripDishServesPrefix, countDishDescriptionWords } from '@/lib/dish-validation';
 
 export interface VariantItem {
   id: string;
@@ -144,10 +145,10 @@ function EditMenuInner({
                 const match = found.description.match(/^\(Serves\s*([1-4])\)\s*([\s\S]*)$/i) || found.description.match(/^\[Serves:\s*([1-4])\]\s*([\s\S]*)$/i);
                 if (match) {
                   setSelectedServes(Number(match[1]) || null);
-                  setDescription((match[2] || '').trim().slice(0, 50));
+                  setDescription((match[2] || '').trim());
                 } else {
                   setSelectedServes(null);
-                  setDescription((found.description || '').trim().slice(0, 50));
+                  setDescription((found.description || '').trim());
                 }
               } else {
                 setSelectedServes(null);
@@ -376,9 +377,9 @@ function EditMenuInner({
       return;
     }
 
-    const cleanDescForValidation = description.replace(/^\(Serves\s*[1-4]\)\s*/i, '').replace(/^\[Serves:\s*[1-4]\]\s*/i, '').trim();
-    if (cleanDescForValidation.length > 50) {
-      alert(`Description must not exceed 50 characters. Currently ${cleanDescForValidation.length} characters.`);
+    const descWordCount = countDishDescriptionWords(description);
+    if (descWordCount > MAX_DISH_DESCRIPTION_WORDS) {
+      alert(`Description must not exceed ${MAX_DISH_DESCRIPTION_WORDS} words. Currently ${descWordCount} words.`);
       return;
     }
 
@@ -392,7 +393,7 @@ function EditMenuInner({
       const formData = new FormData();
       formData.append('name', itemName);
       formData.append('price', price);
-      const cleanDesc = description.replace(/^\(Serves\s*[1-4]\)\s*/i, '').replace(/^\[Serves:\s*[1-4]\]\s*/i, '').trim();
+      const cleanDesc = stripDishServesPrefix(description);
       const finalDescription = selectedServes ? `(Serves ${selectedServes}) ${cleanDesc}` : cleanDesc;
       formData.append('description', finalDescription);
       if (selectedServes) {
@@ -743,10 +744,11 @@ function EditMenuInner({
                   Description <span className={styles.requiredStar}>*</span>
                 </label>
                 {(() => {
-                  const count = description.length;
+                  const count = countDishDescriptionWords(description);
+                  const isOverLimit = count > MAX_DISH_DESCRIPTION_WORDS;
                   return (
-                    <span style={{ fontSize: '0.78rem', color: count >= 50 ? '#EF4444' : '#64748B', fontWeight: count >= 50 ? '700' : '500' }}>
-                      {count}/50 characters
+                    <span style={{ fontSize: '0.78rem', color: isOverLimit ? '#EF4444' : '#64748B', fontWeight: isOverLimit ? '700' : '500' }}>
+                      {count}/{MAX_DISH_DESCRIPTION_WORDS} words
                     </span>
                   );
                 })()}
@@ -754,10 +756,9 @@ function EditMenuInner({
               <textarea
                 className={styles.textAreaInput}
                 rows={3}
-                maxLength={50}
                 value={description}
-                onChange={(e) => setDescription(e.target.value.slice(0, 50))}
-                placeholder="Dish description (max 50 characters)..."
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder={`Dish description (max ${MAX_DISH_DESCRIPTION_WORDS} words)...`}
                 required
               />
             </div>

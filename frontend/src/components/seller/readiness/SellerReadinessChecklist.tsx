@@ -22,18 +22,62 @@ import {
   AlertCircle,
   HelpCircle,
   ShieldCheck,
+  Lock,
+  Tag,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
 import { fetchApi } from "@/lib/fetch-api";
 import { validateUpiId } from "@/lib/upi-validation";
 import { compressImage } from "@/lib/image-compression";
+import { MAX_DISH_DESCRIPTION_WORDS, countDishDescriptionWords } from "@/lib/dish-validation";
+import { useRoomModule } from "@/context/RoomModuleContext";
 import styles from "./SellerReadinessChecklist.module.css";
 import { sellerRoute } from "@/lib/portal-urls";
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10MB
 
+interface SubscriptionPlanOption {
+  id: string;
+  name: string;
+  price: number;
+  durationMonths: number;
+  features: string[];
+  category: string;
+}
+
+const loadRazorpayScript = (): Promise<boolean> => {
+  return new Promise((resolve) => {
+    if (typeof window !== "undefined" && (window as any).Razorpay) {
+      resolve(true);
+      return;
+    }
+    const existing = document.getElementById("razorpay-checkout-script");
+    if (existing) {
+      existing.addEventListener("load", () => resolve(true));
+      existing.addEventListener("error", () => resolve(false));
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.id = "razorpay-checkout-script";
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+};
+
 export interface ReadinessItem {
-  id: "card_photo" | "cover_image" | "delivery_radius" | "operating_hours" | "upi_payment" | "delivery_person" | "menu_items";
+  id:
+    | "platform_subscription"
+    | "card_photo"
+    | "cover_image"
+    | "delivery_radius"
+    | "operating_hours"
+    | "upi_payment"
+    | "delivery_person"
+    | "menu_items";
   step: number;
   title: string;
   description: string;
@@ -44,27 +88,36 @@ export interface ReadinessItem {
 
 export interface SellerReadinessChecklistProps {
   onCompleted?: () => void;
+  onSubscriptionActivated?: () => void;
   initialChecklist?: ReadinessItem[];
 }
 
 const DEFAULT_ITEMS: ReadinessItem[] = [
   {
-    id: "card_photo",
+    id: "platform_subscription",
     step: 1,
+    title: "Choose platform subscription & pay",
+    description:
+      "Select your NeoCloudBites partner subscription plan and complete payment first to unlock store setup and orders.",
+    isCompleted: false,
+  },
+  {
+    id: "card_photo",
+    step: 2,
     title: "Kitchen card grid photo upload",
     description: "Upload your kitchen's signature card photo that appears on customer search grids and the explore page.",
     isCompleted: false,
   },
   {
     id: "cover_image",
-    step: 2,
+    step: 3,
     title: "Storefront cover image upload",
     description: "Upload a vibrant wide hero cover image that welcomes customers when they open your kitchen page.",
     isCompleted: false,
   },
   {
     id: "delivery_radius",
-    step: 3,
+    step: 4,
     title: "Review delivery radius",
     description: "Review and configure your operational delivery range (1 to 15 km) to receive orders within your service area.",
     isCompleted: false,
@@ -72,21 +125,21 @@ const DEFAULT_ITEMS: ReadinessItem[] = [
   },
   {
     id: "operating_hours",
-    step: 4,
+    step: 5,
     title: "Review operating hrs",
     description: "Review and save your weekly opening & closing schedule to ensure orders only arrive while you're open.",
     isCompleted: false,
   },
   {
     id: "upi_payment",
-    step: 5,
+    step: 6,
     title: "Add upi to get payments",
     description: "Set your valid UPI ID (e.g. yourkitchen@upi) to receive direct customer payments & counter settlements.",
     isCompleted: false,
   },
   {
     id: "delivery_person",
-    step: 6,
+    step: 7,
     title: "Add delivery person",
     description: "Add at least one delivery rider to your fleet to assign deliveries and fulfill customer food packages.",
     isCompleted: false,
@@ -94,7 +147,7 @@ const DEFAULT_ITEMS: ReadinessItem[] = [
   },
   {
     id: "menu_items",
-    step: 7,
+    step: 8,
     title: "Add Items in Menu",
     description: "Create at least one dish in your kitchen menu so hungry customers can explore, order, and pay.",
     isCompleted: false,
@@ -106,9 +159,11 @@ const DAYS_OF_WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "S
 
 export default function SellerReadinessChecklist({
   onCompleted,
+  onSubscriptionActivated,
   initialChecklist,
 }: SellerReadinessChecklistProps) {
   const router = useRouter();
+  const { isRoomEnabled } = useRoomModule();
   const [loading, setLoading] = useState(!initialChecklist);
   const [items, setItems] = useState<ReadinessItem[]>(initialChecklist || DEFAULT_ITEMS);
   const [activeModal, setActiveModal] = useState<ReadinessItem["id"] | null>(null);
@@ -172,6 +227,41 @@ export default function SellerReadinessChecklist({
   const [menuImagePreview, setMenuImagePreview] = useState<string>("");
   const menuInputRef = useRef<HTMLInputElement>(null);
 
+  // Modal 7 (Add Delivery Person) password visibility toggle
+  const [showRiderPassword, setShowRiderPassword] = useState(false);
+
+  // Modal 0: Platform Subscription & Payment state
+  const [plans, setPlans] = useState<SubscriptionPlanOption[]>([]);
+  const [loadingPlans, setLoadingPlans] = useState(false);
+  const [selectedPlanId, setSelectedPlanId] = useState<string>("");
+  const [couponCode, setCouponCode] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState<any>(null);
+  const [couponError, setCouponError] = useState("");
+  const [isApplyingCoupon, setIsApplyingCoupon] = useState(false);
+  const [isProcessingPayment, setIsProcessingPayment] = useState(false);
+
+  const loadPlansForStep = async () => {
+    setLoadingPlans(true);
+    try {
+      const res = await fetchApi("/api/seller/subscription/plans");
+      if (res.ok) {
+        const json = await res.json();
+        const rawList: SubscriptionPlanOption[] = json.data || json || [];
+        const visible = isRoomEnabled
+          ? rawList
+          : rawList.filter((p) => p.category === "FOOD" || !p.category);
+        setPlans(visible);
+        if (visible.length > 0 && !visible.some((p) => p.id === selectedPlanId)) {
+          setSelectedPlanId(visible[0].id);
+        }
+      }
+    } catch (err) {
+      console.error("Failed to fetch subscription plans:", err);
+    } finally {
+      setLoadingPlans(false);
+    }
+  };
+
   // Fetch current readiness status
   const loadReadiness = async () => {
     try {
@@ -181,7 +271,12 @@ export default function SellerReadinessChecklist({
         const json = await res.json();
         const data = json.data || json;
         if (Array.isArray(data.checklist)) {
-          setItems(data.checklist);
+          // Merge API checklist statuses with local descriptions
+          const merged = DEFAULT_ITEMS.map((def) => {
+            const match = data.checklist.find((c: any) => c.id === def.id);
+            return match ? { ...def, ...match } : def;
+          });
+          setItems(merged);
 
           // Populate edit values
           data.checklist.forEach((item: any) => {
@@ -215,9 +310,29 @@ export default function SellerReadinessChecklist({
 
   const completedCount = items.filter((it) => it.isCompleted).length;
   const progressPercent = Math.round((completedCount / items.length) * 100);
+  const isSubscriptionDone = Boolean(
+    items.find((it) => it.id === "platform_subscription")?.isCompleted
+  );
 
   // Open appropriate edit modal for an item
   const handleOpenEditModal = (item: ReadinessItem) => {
+    if (item.id !== "platform_subscription" && !isSubscriptionDone) {
+      setErrorMessage("Please choose a platform subscription and complete payment (Step 1) first.");
+      setActiveModal("platform_subscription");
+      loadPlansForStep();
+      return;
+    }
+    if (item.id === "platform_subscription") {
+      if (item.isCompleted) {
+        router.push(sellerRoute("/seller/payment"));
+        return;
+      }
+      setErrorMessage("");
+      setCouponError("");
+      setActiveModal("platform_subscription");
+      loadPlansForStep();
+      return;
+    }
     if (item.id === "menu_items") {
       router.push(sellerRoute("/seller/edit-menu?from=readiness"));
       return;
@@ -234,6 +349,136 @@ export default function SellerReadinessChecklist({
       setDeliveryRadius(Number(item.value) || 5.0);
     } else if (item.id === "upi_payment" && item.value) {
       setUpiId(item.value);
+    }
+  };
+
+  const selectedPlan = useMemo(
+    () => plans.find((p) => p.id === selectedPlanId) || plans[0],
+    [plans, selectedPlanId]
+  );
+
+  const handleApplyCoupon = async () => {
+    if (!couponCode.trim() || !selectedPlan) return;
+    setCouponError("");
+    setIsApplyingCoupon(true);
+    try {
+      const res = await fetchApi("/api/seller/subscriptions/validate-coupon", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code: couponCode.trim().toUpperCase(),
+          planId: selectedPlan.id,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.valid) {
+        setAppliedCoupon(data);
+      } else {
+        setAppliedCoupon(null);
+        setCouponError(data.message || "Invalid coupon code");
+      }
+    } catch {
+      setCouponError("Unable to validate coupon right now.");
+    } finally {
+      setIsApplyingCoupon(false);
+    }
+  };
+
+  const handleSubscriptionPayment = async () => {
+    if (!selectedPlan) {
+      setErrorMessage("Please select a subscription plan.");
+      return;
+    }
+    setErrorMessage("");
+    setIsProcessingPayment(true);
+    try {
+      const orderRes = await fetchApi("/api/seller/subscription/create-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          planId: selectedPlan.id,
+          couponCode: appliedCoupon ? couponCode.trim().toUpperCase() : undefined,
+        }),
+      });
+      const orderJson = await orderRes.json();
+      const orderData = orderJson.data || orderJson;
+      if (!orderRes.ok) {
+        setErrorMessage(orderJson.message || orderJson.error || "Failed to initiate subscription payment.");
+        setIsProcessingPayment(false);
+        return;
+      }
+
+      if (orderData.isFree || orderData.amount === 0) {
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new Event("subscription-updated"));
+        }
+        setActiveModal(null);
+        await loadReadiness();
+        onSubscriptionActivated?.();
+        setIsProcessingPayment(false);
+        return;
+      }
+
+      const loaded = await loadRazorpayScript();
+      if (!loaded || !(window as any).Razorpay) {
+        setErrorMessage("Failed to load Razorpay checkout. Please check your internet connection.");
+        setIsProcessingPayment(false);
+        return;
+      }
+
+      const options = {
+        key: orderData.key,
+        amount: Math.round(Number(orderData.amount) * 100),
+        currency: "INR",
+        name: "NeoCloudBites",
+        description: `${selectedPlan.name} Subscription`,
+        order_id: orderData.orderId,
+        handler: async (response: any) => {
+          try {
+            const verifyRes = await fetchApi("/api/seller/subscription/verify", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_signature: response.razorpay_signature,
+                amountPaid: orderData.amount,
+              }),
+            });
+            if (verifyRes.ok) {
+              if (typeof window !== "undefined") {
+                window.dispatchEvent(new Event("subscription-updated"));
+              }
+              setActiveModal(null);
+              await loadReadiness();
+              onSubscriptionActivated?.();
+            } else {
+              const vData = await verifyRes.json();
+              setErrorMessage(vData.message || "Payment verification failed. Please contact support.");
+            }
+          } catch {
+            setErrorMessage("An error occurred during payment verification.");
+          } finally {
+            setIsProcessingPayment(false);
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            setIsProcessingPayment(false);
+          },
+        },
+        theme: { color: "#FF5500" },
+      };
+
+      const rzp = new (window as any).Razorpay(options);
+      rzp.on("payment.failed", (resp: any) => {
+        setErrorMessage(resp?.error?.description || "Payment was cancelled or declined.");
+        setIsProcessingPayment(false);
+      });
+      rzp.open();
+    } catch (err: any) {
+      setErrorMessage(err?.message || "Payment gateway error. Please try again.");
+      setIsProcessingPayment(false);
     }
   };
 
@@ -464,6 +709,11 @@ export default function SellerReadinessChecklist({
       setErrorMessage("Please enter a short dish description.");
       return;
     }
+    const descWordCount = countDishDescriptionWords(description);
+    if (descWordCount > MAX_DISH_DESCRIPTION_WORDS) {
+      setErrorMessage(`Description must not exceed ${MAX_DISH_DESCRIPTION_WORDS} words. Currently ${descWordCount} words.`);
+      return;
+    }
     if (menuImageFile && menuImageFile.size > MAX_IMAGE_SIZE) {
       setErrorMessage(`Dish image size must not exceed 10MB. Selected file is ${(menuImageFile.size / (1024 * 1024)).toFixed(1)}MB.`);
       return;
@@ -515,6 +765,8 @@ export default function SellerReadinessChecklist({
 
   const getItemIcon = (id: ReadinessItem["id"]) => {
     switch (id) {
+      case "platform_subscription":
+        return <ShieldCheck size={20} />;
       case "card_photo":
         return <Camera size={20} />;
       case "cover_image":
@@ -537,6 +789,8 @@ export default function SellerReadinessChecklist({
   const getActionBtnText = (item: ReadinessItem) => {
     if (item.isCompleted) {
       switch (item.id) {
+        case "platform_subscription":
+          return "Manage Plan";
         case "card_photo":
           return "Change Photo";
         case "cover_image":
@@ -556,6 +810,8 @@ export default function SellerReadinessChecklist({
       }
     } else {
       switch (item.id) {
+        case "platform_subscription":
+          return "Choose Plan & Pay";
         case "card_photo":
           return "Upload Card Photo";
         case "cover_image":
@@ -587,8 +843,7 @@ export default function SellerReadinessChecklist({
             </div>
             <h1 className={styles.title}>Complete readiness to get started</h1>
             <p className={styles.subtitle}>
-              Welcome to Neo Cloud Bites! To ensure your cloud kitchen is completely prepared to receive and deliver
-              customer orders smoothly, please complete the 7 setup tasks below.
+              Welcome to Neo Cloud Bites! First choose your platform subscription plan and complete payment, then complete the remaining setup tasks below to launch your kitchen.
             </p>
           </div>
 
@@ -613,11 +868,14 @@ export default function SellerReadinessChecklist({
       <div className={styles.checklistGrid}>
         {items.map((item) => {
           const isDone = item.isCompleted;
+          const isLocked = item.id !== "platform_subscription" && !isSubscriptionDone;
 
           return (
             <div
               key={item.id}
-              className={`${styles.stepCard} ${isDone ? styles.stepCardCompleted : ""}`}
+              className={`${styles.stepCard} ${
+                isDone ? styles.stepCardCompleted : isLocked ? styles.stepCardLocked : ""
+              }`}
             >
               <div className={styles.stepLeft}>
                 <div
@@ -625,7 +883,7 @@ export default function SellerReadinessChecklist({
                     isDone ? styles.stepNumberCircleCompleted : ""
                   }`}
                 >
-                  {isDone ? <Check size={22} /> : item.step}
+                  {isDone ? <Check size={22} /> : isLocked ? <Lock size={17} /> : item.step}
                 </div>
 
                 <div className={styles.stepInfo}>
@@ -637,6 +895,10 @@ export default function SellerReadinessChecklist({
                       <span className={styles.statusBadgeCompleted}>
                         <Check size={12} /> Completed
                       </span>
+                    ) : isLocked ? (
+                      <span className={styles.statusBadgeLocked}>
+                        <Lock size={11} /> Complete Step 1 First
+                      </span>
                     ) : (
                       <span className={styles.statusBadgePending}>
                         <Clock size={12} /> Action Required
@@ -647,6 +909,11 @@ export default function SellerReadinessChecklist({
                   <p className={styles.stepDesc}>{item.description}</p>
 
                   {/* Contextual preview values when completed */}
+                  {isDone && item.id === "platform_subscription" && (
+                    <span className={styles.stepPreviewValue}>
+                      💳 Active Plan: <strong>{item.value || "Subscribed"}</strong>
+                    </span>
+                  )}
                   {isDone && item.id === "card_photo" && item.value && (
                     <img src={item.value} alt="Card Preview" className={styles.previewThumb} />
                   )}
@@ -679,11 +946,17 @@ export default function SellerReadinessChecklist({
               <div className={styles.stepRight}>
                 <button
                   type="button"
+                  disabled={isLocked}
+                  title={isLocked ? "Complete Step 1 (Choose platform subscription & pay) first" : undefined}
                   onClick={() => handleOpenEditModal(item)}
-                  className={`${styles.actionBtn} ${isDone ? styles.actionBtnCompleted : ""}`}
+                  className={
+                    isLocked
+                      ? styles.actionBtnLocked
+                      : `${styles.actionBtn} ${isDone ? styles.actionBtnCompleted : ""}`
+                  }
                 >
-                  {isDone ? <Edit3 size={15} /> : getItemIcon(item.id)}
-                  <span>{getActionBtnText(item)}</span>
+                  {isLocked ? <Lock size={15} /> : isDone ? <Edit3 size={15} /> : getItemIcon(item.id)}
+                  <span>{isLocked ? "Locked (Pay Step 1)" : getActionBtnText(item)}</span>
                 </button>
               </div>
             </div>
@@ -694,6 +967,192 @@ export default function SellerReadinessChecklist({
       {/* ============================================================== */}
       {/* 3. INTERACTIVE EDIT MODALS (OPENED IN EDIT MODE ON BUTTON CLICK) */}
       {/* ============================================================== */}
+
+      {/* Modal 0: Platform Subscription Plan & Payment (Step 1) */}
+      {activeModal === "platform_subscription" && (
+        <div className={styles.modalOverlay} onClick={() => !isProcessingPayment && setActiveModal(null)}>
+          <div className={styles.modalCard} style={{ maxWidth: 680 }} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.modalHeader}>
+              <div className={styles.modalTitleGroup}>
+                <div className={styles.modalIconCircle}>
+                  <ShieldCheck size={20} />
+                </div>
+                <h2 className={styles.modalTitle}>Choose Platform Subscription & Pay</h2>
+              </div>
+              <button
+                type="button"
+                disabled={isProcessingPayment}
+                onClick={() => setActiveModal(null)}
+                className={styles.modalCloseBtn}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {loadingPlans ? (
+              <div style={{ padding: "32px 16px", textAlign: "center", color: "#64748b" }}>
+                <Loader2 size={24} className="animate-spin" style={{ margin: "0 auto 8px" }} />
+                <div>Loading subscription plans...</div>
+              </div>
+            ) : plans.length === 0 ? (
+              <div style={{ padding: "24px", textAlign: "center", color: "#dc2626" }}>
+                No active subscription plans found. Please contact support.
+              </div>
+            ) : (
+              <>
+                <div className={styles.planSelectGrid}>
+                  {plans.map((plan) => {
+                    const isSelected = selectedPlan?.id === plan.id;
+                    return (
+                      <button
+                        key={plan.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedPlanId(plan.id);
+                          setAppliedCoupon(null);
+                          setCouponError("");
+                          setErrorMessage("");
+                        }}
+                        className={`${styles.planOptionCard} ${
+                          isSelected ? styles.planOptionCardSelected : ""
+                        }`}
+                      >
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                          <strong style={{ fontSize: "0.96rem", color: "#0f172a" }}>{plan.name}</strong>
+                          <span style={{ fontSize: "0.75rem", color: "#64748b", background: "#f1f5f9", padding: "2px 8px", borderRadius: 999 }}>
+                            {plan.durationMonths === 12 ? "1 Year" : `${plan.durationMonths} Mo`}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: "1.35rem", fontWeight: 800, color: "#ff5500" }}>
+                          ₹{Number(plan.price).toLocaleString("en-IN")}
+                        </div>
+                        {Array.isArray(plan.features) && plan.features.length > 0 && (
+                          <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 4 }}>
+                            {plan.features.slice(0, 3).map((f, i) => (
+                              <li key={i} style={{ fontSize: "0.78rem", color: "#475569", display: "flex", alignItems: "center", gap: 5 }}>
+                                <Check size={12} color="#16a34a" />
+                                <span>{f}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {selectedPlan && (
+                  <>
+                    <div className={styles.couponBoxRow}>
+                      <input
+                        type="text"
+                        value={couponCode}
+                        onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                        placeholder="Promo coupon code (optional)"
+                        disabled={Boolean(appliedCoupon)}
+                        className={styles.formInput}
+                        style={{ flex: 1 }}
+                      />
+                      {appliedCoupon ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAppliedCoupon(null);
+                            setCouponCode("");
+                            setCouponError("");
+                          }}
+                          className={styles.cancelBtn}
+                        >
+                          Remove
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={handleApplyCoupon}
+                          disabled={!couponCode.trim() || isApplyingCoupon}
+                          className={styles.cancelBtn}
+                          style={{ borderColor: "#ff5500", color: "#ff5500" }}
+                        >
+                          {isApplyingCoupon ? "Applying..." : "Apply"}
+                        </button>
+                      )}
+                    </div>
+                    {couponError && (
+                      <div style={{ color: "#ef4444", fontSize: "0.8rem", marginTop: 6 }}>{couponError}</div>
+                    )}
+                    {appliedCoupon && (
+                      <div style={{ color: "#16a34a", fontSize: "0.82rem", marginTop: 6, display: "flex", alignItems: "center", gap: 4 }}>
+                        <Tag size={13} /> Coupon {couponCode} applied — saved ₹{Number(appliedCoupon.discount || 0).toLocaleString("en-IN")}!
+                      </div>
+                    )}
+
+                    <div className={styles.priceSummaryBox}>
+                      <div style={{ display: "flex", justifyContent: "space-between", color: "#475569" }}>
+                        <span>{selectedPlan.name}</span>
+                        <span>₹{Number(selectedPlan.price).toLocaleString("en-IN")}</span>
+                      </div>
+                      {appliedCoupon && Number(appliedCoupon.discount) > 0 && (
+                        <div style={{ display: "flex", justifyContent: "space-between", color: "#16a34a" }}>
+                          <span>Coupon Discount</span>
+                          <span>− ₹{Number(appliedCoupon.discount).toLocaleString("en-IN")}</span>
+                        </div>
+                      )}
+                      <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 800, fontSize: "1rem", color: "#0f172a", borderTop: "1px dashed #cbd5e1", paddingTop: 6 }}>
+                        <span>Total Payable</span>
+                        <span style={{ color: "#ff5500" }}>
+                          ₹{Number(appliedCoupon ? appliedCoupon.finalPrice : selectedPlan.price).toLocaleString("en-IN")}
+                        </span>
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {errorMessage && (
+                  <div style={{ color: "#ef4444", fontSize: "0.85rem", marginTop: 10, fontWeight: 600 }}>
+                    {errorMessage}
+                  </div>
+                )}
+
+                <div className={styles.modalActions}>
+                  <button
+                    type="button"
+                    disabled={isProcessingPayment}
+                    onClick={() => setActiveModal(null)}
+                    className={styles.cancelBtn}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isProcessingPayment || !selectedPlan}
+                    onClick={handleSubscriptionPayment}
+                    className={styles.saveBtn}
+                  >
+                    {isProcessingPayment ? (
+                      <>
+                        <Loader2 size={16} className="animate-spin" />
+                        <span>Processing...</span>
+                      </>
+                    ) : Number(appliedCoupon ? appliedCoupon.finalPrice : selectedPlan?.price) <= 0 ? (
+                      <>
+                        <Check size={16} />
+                        <span>Activate Free Plan</span>
+                      </>
+                    ) : (
+                      <>
+                        <CreditCard size={16} />
+                        <span>
+                          Pay ₹{Number(appliedCoupon ? appliedCoupon.finalPrice : selectedPlan?.price || 0).toLocaleString("en-IN")} &amp; Continue
+                        </span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Modal 1: Kitchen Card Grid Photo */}
       {activeModal === "card_photo" && (
@@ -706,7 +1165,7 @@ export default function SellerReadinessChecklist({
                 </div>
                 <div>
                   <h3 className={styles.modalTitle}>Kitchen Card Grid Photo</h3>
-                  <span style={{ fontSize: "0.8rem", color: "#64748b" }}>Step 1 of 7</span>
+                  <span style={{ fontSize: "0.8rem", color: "#64748b" }}>Step 2 of 8</span>
                 </div>
               </div>
               <button type="button" onClick={() => setActiveModal(null)} className={styles.modalCloseBtn}>
@@ -792,7 +1251,7 @@ export default function SellerReadinessChecklist({
                 </div>
                 <div>
                   <h3 className={styles.modalTitle}>Storefront Cover Image</h3>
-                  <span style={{ fontSize: "0.8rem", color: "#64748b" }}>Step 2 of 7</span>
+                  <span style={{ fontSize: "0.8rem", color: "#64748b" }}>Step 3 of 8</span>
                 </div>
               </div>
               <button type="button" onClick={() => setActiveModal(null)} className={styles.modalCloseBtn}>
@@ -878,7 +1337,7 @@ export default function SellerReadinessChecklist({
                 </div>
                 <div>
                   <h3 className={styles.modalTitle}>Review Delivery Radius</h3>
-                  <span style={{ fontSize: "0.8rem", color: "#64748b" }}>Step 3 of 7</span>
+                  <span style={{ fontSize: "0.8rem", color: "#64748b" }}>Step 4 of 8</span>
                 </div>
               </div>
               <button type="button" onClick={() => setActiveModal(null)} className={styles.modalCloseBtn}>
@@ -892,20 +1351,47 @@ export default function SellerReadinessChecklist({
                 <p className={styles.radiusHint}>
                   Customers within <strong>{deliveryRadius} km</strong> from your outlet coordinates can view your kitchen and place orders.
                 </p>
-                <input
-                  type="range"
-                  min="1"
-                  max="15"
-                  step="0.5"
-                  value={deliveryRadius}
-                  onChange={(e) => setDeliveryRadius(parseFloat(e.target.value))}
-                  className={styles.radiusSlider}
-                />
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.78rem", color: "#64748b", marginTop: "4px" }}>
-                  <span>1 km (Hyperlocal)</span>
-                  <span>5 km (Standard)</span>
-                  <span>15 km (Maximum)</span>
-                </div>
+                {(() => {
+                  const pct = ((deliveryRadius - 1) / (15 - 1)) * 100;
+                  const standardPct = ((5 - 1) / (15 - 1)) * 100;
+                  return (
+                    <>
+                      <input
+                        type="range"
+                        min="1"
+                        max="15"
+                        step="0.5"
+                        value={deliveryRadius}
+                        onChange={(e) => setDeliveryRadius(parseFloat(e.target.value))}
+                        className={styles.radiusSlider}
+                        style={{
+                          background: `linear-gradient(to right, #ea580c 0%, #ea580c ${pct}%, #cbd5e1 ${pct}%, #cbd5e1 100%)`,
+                        }}
+                      />
+                      <div className={styles.radiusLabelsTrack}>
+                        <div className={styles.radiusLabelLeft}>
+                          <strong>1 km</strong>
+                          <span>Hyperlocal</span>
+                        </div>
+                        <div
+                          className={styles.radiusLabelStandard}
+                          style={{
+                            left: `calc(10px + ${(standardPct / 100).toFixed(4)} * (100% - 20px))`,
+                            color: deliveryRadius === 5 ? "#c2410c" : "#64748b",
+                          }}
+                        >
+                          <span className={styles.radiusTick} />
+                          <strong>5 km</strong>
+                          <span>Standard</span>
+                        </div>
+                        <div className={styles.radiusLabelRight}>
+                          <strong>15 km</strong>
+                          <span>Maximum</span>
+                        </div>
+                      </div>
+                    </>
+                  );
+                })()}
               </div>
 
               {errorMessage && (
@@ -939,7 +1425,7 @@ export default function SellerReadinessChecklist({
                 </div>
                 <div>
                   <h3 className={styles.modalTitle}>Review Operating Hours</h3>
-                  <span style={{ fontSize: "0.8rem", color: "#64748b" }}>Step 4 of 7</span>
+                  <span style={{ fontSize: "0.8rem", color: "#64748b" }}>Step 5 of 8</span>
                 </div>
               </div>
               <button type="button" onClick={() => setActiveModal(null)} className={styles.modalCloseBtn}>
@@ -1054,7 +1540,7 @@ export default function SellerReadinessChecklist({
                 </div>
                 <div>
                   <h3 className={styles.modalTitle}>Add UPI ID to Get Payments</h3>
-                  <span style={{ fontSize: "0.8rem", color: "#64748b" }}>Step 5 of 7</span>
+                  <span style={{ fontSize: "0.8rem", color: "#64748b" }}>Step 6 of 8</span>
                 </div>
               </div>
               <button type="button" onClick={() => setActiveModal(null)} className={styles.modalCloseBtn}>
@@ -1167,7 +1653,7 @@ export default function SellerReadinessChecklist({
                 </div>
                 <div>
                   <h3 className={styles.modalTitle}>Add Delivery Person</h3>
-                  <span style={{ fontSize: "0.8rem", color: "#64748b" }}>Step 6 of 7</span>
+                  <span style={{ fontSize: "0.8rem", color: "#64748b" }}>Step 7 of 8</span>
                 </div>
               </div>
               <button type="button" onClick={() => setActiveModal(null)} className={styles.modalCloseBtn}>
@@ -1217,14 +1703,25 @@ export default function SellerReadinessChecklist({
               <div className={styles.formRow}>
                 <div className={styles.formGroup}>
                   <label className={styles.formLabel}>Login Password *</label>
-                  <input
-                    type="password"
-                    placeholder="Password for rider app"
-                    value={riderForm.password}
-                    onChange={(e) => setRiderForm({ ...riderForm, password: e.target.value })}
-                    className={styles.formInput}
-                    required
-                  />
+                  <div className={styles.passwordInputWrapper}>
+                    <input
+                      type={showRiderPassword ? "text" : "password"}
+                      placeholder="Password for rider app"
+                      value={riderForm.password}
+                      onChange={(e) => setRiderForm({ ...riderForm, password: e.target.value })}
+                      className={`${styles.formInput} ${styles.passwordInputField}`}
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowRiderPassword((prev) => !prev)}
+                      className={styles.passwordToggleBtn}
+                      aria-label={showRiderPassword ? "Hide password" : "Show password"}
+                      title={showRiderPassword ? "Hide password" : "Show password"}
+                    >
+                      {showRiderPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                    </button>
+                  </div>
                 </div>
                 <div className={styles.formGroup}>
                   <label className={styles.formLabel}>Vehicle Type</label>
@@ -1283,7 +1780,7 @@ export default function SellerReadinessChecklist({
                 </div>
                 <div>
                   <h3 className={styles.modalTitle}>Add Item to Menu</h3>
-                  <span style={{ fontSize: "0.8rem", color: "#64748b" }}>Step 7 of 7</span>
+                  <span style={{ fontSize: "0.8rem", color: "#64748b" }}>Step 8 of 8</span>
                 </div>
               </div>
               <button type="button" onClick={() => setActiveModal(null)} className={styles.modalCloseBtn}>
@@ -1351,9 +1848,20 @@ export default function SellerReadinessChecklist({
               </div>
 
               <div className={styles.formGroup}>
-                <label className={styles.formLabel}>Description *</label>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
+                  <label className={styles.formLabel} style={{ marginBottom: 0 }}>Description *</label>
+                  {(() => {
+                    const count = countDishDescriptionWords(menuForm.description);
+                    const isOverLimit = count > MAX_DISH_DESCRIPTION_WORDS;
+                    return (
+                      <span style={{ fontSize: "0.75rem", color: isOverLimit ? "#EF4444" : "#64748B", fontWeight: isOverLimit ? 700 : 500 }}>
+                        {count}/{MAX_DISH_DESCRIPTION_WORDS} words
+                      </span>
+                    );
+                  })()}
+                </div>
                 <textarea
-                  placeholder="Describe your dish, key ingredients, preparation style, and spice level..."
+                  placeholder={`Describe your dish, key ingredients, preparation style, and spice level (max ${MAX_DISH_DESCRIPTION_WORDS} words)...`}
                   value={menuForm.description}
                   onChange={(e) => setMenuForm({ ...menuForm, description: e.target.value })}
                   className={styles.formTextarea}
@@ -1440,8 +1948,8 @@ export default function SellerReadinessChecklist({
             </div>
             <h2 className={styles.celebrateTitle}>Readiness Completed! 🎉</h2>
             <p className={styles.celebrateDesc}>
-              Congratulations! All 7 readiness tasks are successfully completed. Your cloud kitchen storefront,
-              delivery radius, operating hours, payment UPI, delivery team, and menu dishes are fully operational.
+              Congratulations! All {items.length} readiness tasks (including subscription, storefront setup,
+              delivery radius, operating hours, UPI, delivery team, and menu dishes) are complete.
             </p>
             <button
               type="button"

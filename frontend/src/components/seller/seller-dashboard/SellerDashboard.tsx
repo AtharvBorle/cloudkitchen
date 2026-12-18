@@ -565,8 +565,8 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
             </div>
           ) : (
             <>
-              {/* Inactive Subscription Notice Banner */}
-              {!hasActiveSub && (
+              {/* Inactive Subscription Notice Banner (for already-onboarded sellers whose subscription expired) */}
+              {statusData && statusData.isReadinessCompleted && !hasActiveSub && (
                 <div style={{
                   backgroundColor: "#FFF1E8",
                   border: "1.5px solid #FFD4C2",
@@ -624,10 +624,13 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
                 </div>
               )}
 
-              {/* Readiness to get started checklist (required after subscription) */}
-              {hasActiveSub && statusData && !statusData.isReadinessCompleted ? (
+              {/* Readiness to get started checklist (Step 1 is Platform Subscription & Payment) */}
+              {statusData && !statusData.isReadinessCompleted ? (
                 <SellerReadinessChecklist
                   onCompleted={async () => {
+                    await loadStatus();
+                  }}
+                  onSubscriptionActivated={async () => {
                     await loadStatus();
                   }}
                 />

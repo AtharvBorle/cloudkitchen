@@ -12,6 +12,7 @@ import {
 import DishAddonsSelector, { SelectedAddonItem } from "../addons/DishAddonsSelector";
 import styles from "./ResponsiveMenuItems.module.css";
 import { sellerRoute } from "@/lib/portal-urls";
+import { MAX_DISH_DESCRIPTION_WORDS, stripDishServesPrefix, countDishDescriptionWords } from "@/lib/dish-validation";
 
 export interface ResponsiveVariantItem {
   id: string;
@@ -143,7 +144,7 @@ export const ResponsiveMenuItems: React.FC<ResponsiveMenuItemsProps> = ({
   });
   const [description, setDescription] = useState(() => {
     if (!initialDescription) return "";
-    return initialDescription.replace(/^\(Serves\s*[1-4]\)\s*/i, '').replace(/^\[Serves:\s*[1-4]\]\s*/i, '').trim().slice(0, 50);
+    return stripDishServesPrefix(initialDescription);
   });
   const [variants, setVariants] = useState<ResponsiveVariantItem[]>(initialVariants);
   const [schedules, setSchedules] = useState<ResponsiveDaySchedule[]>(initialSchedules);
@@ -272,9 +273,9 @@ export const ResponsiveMenuItems: React.FC<ResponsiveMenuItemsProps> = ({
       return;
     }
 
-    const cleanDescForValidation = description.replace(/^\(Serves\s*[1-4]\)\s*/i, '').replace(/^\[Serves:\s*[1-4]\]\s*/i, '').trim();
-    if (cleanDescForValidation.length > 50) {
-      alert(`Description must not exceed 50 characters. Currently ${cleanDescForValidation.length} characters.`);
+    const descWordCount = countDishDescriptionWords(description);
+    if (descWordCount > MAX_DISH_DESCRIPTION_WORDS) {
+      alert(`Description must not exceed ${MAX_DISH_DESCRIPTION_WORDS} words. Currently ${descWordCount} words.`);
       return;
     }
 
@@ -307,7 +308,7 @@ export const ResponsiveMenuItems: React.FC<ResponsiveMenuItemsProps> = ({
       ? parsedStock
       : (initialIsInStock !== false ? 99 : 0);
 
-    const cleanDesc = description.replace(/^\(Serves\s*[1-4]\)\s*/i, '').replace(/^\[Serves:\s*[1-4]\]\s*/i, '').trim();
+    const cleanDesc = stripDishServesPrefix(description);
     const finalDescription = selectedServes ? `(Serves ${selectedServes}) ${cleanDesc}` : cleanDesc;
 
     const data = {
@@ -588,10 +589,11 @@ export const ResponsiveMenuItems: React.FC<ResponsiveMenuItemsProps> = ({
                 Description <span style={{ color: "#EF4444" }}>*</span>
               </label>
               {(() => {
-                const count = description.length;
+                const count = countDishDescriptionWords(description);
+                const isOverLimit = count > MAX_DISH_DESCRIPTION_WORDS;
                 return (
-                  <span style={{ fontSize: '0.74rem', color: count >= 50 ? '#EF4444' : '#64748B', fontWeight: count >= 50 ? '700' : '500' }}>
-                    {count}/50 characters
+                  <span style={{ fontSize: '0.74rem', color: isOverLimit ? '#EF4444' : '#64748B', fontWeight: isOverLimit ? '700' : '500' }}>
+                    {count}/{MAX_DISH_DESCRIPTION_WORDS} words
                   </span>
                 );
               })()}
@@ -600,10 +602,9 @@ export const ResponsiveMenuItems: React.FC<ResponsiveMenuItemsProps> = ({
               id="descInput"
               className={styles.textAreaInput}
               rows={3}
-              maxLength={50}
               value={description}
-              onChange={(e) => setDescription(e.target.value.slice(0, 50))}
-              placeholder="Rich and creamy tomato-based curry (max 50 characters)"
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder={`Rich and creamy tomato-based curry (max ${MAX_DISH_DESCRIPTION_WORDS} words)`}
               required
             />
           </div>

@@ -7,6 +7,8 @@ import {
   fetchPlaceSuggestions,
   fetchPlaceDetails,
   reverseGeocodeCoords,
+  attachGoogleMapErrorObserver,
+  hasGoogleMapsAuthFailed,
   PlacePredictionItem,
   NormalizedAddressDetails,
 } from "@/lib/google-maps";
@@ -119,16 +121,17 @@ export const SellerMapPicker: React.FC<SellerMapPickerProps> = ({
 
   useEffect(() => {
     isMountedRef.current = true;
+    let stopErrorObserver: (() => void) | null = null;
     const initialLat = latitude || currentCoords.lat;
     const initialLng = longitude || currentCoords.lng;
 
     async function initMap() {
       if (!isMountedRef.current || !mapContainerRef.current) return;
 
-      // 1. Try Google Maps JS SDK
-      const isGoogleLoaded = await loadGoogleMapsScript();
+      // 1. Try Google Maps JS SDK (skip if prior auth/billing failure occurred)
+      const isGoogleLoaded = !hasGoogleMapsAuthFailed() && (await loadGoogleMapsScript());
 
-      if (isGoogleLoaded && typeof (window as any).google?.maps?.Map === "function" && mapContainerRef.current) {
+      if (isGoogleLoaded && !hasGoogleMapsAuthFailed() && typeof (window as any).google?.maps?.Map === "function" && mapContainerRef.current) {
         try {
           const google = (window as any).google;
           setMapEngine("google");
@@ -144,6 +147,7 @@ export const SellerMapPicker: React.FC<SellerMapPickerProps> = ({
             gestureHandling: "greedy",
           });
           googleMapRef.current = map;
+          stopErrorObserver = attachGoogleMapErrorObserver(mapContainerRef.current, handleAuthFailure);
 
           const marker = new google.maps.Marker({
             position: center,
@@ -224,9 +228,9 @@ export const SellerMapPicker: React.FC<SellerMapPickerProps> = ({
           });
           leafletMapRef.current = map;
 
-          L.tileLayer("https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}", {
-            attribution: '&copy; Google Maps',
-            subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+          L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+            subdomains: "abcd",
             maxZoom: 20,
           }).addTo(map);
 
@@ -279,6 +283,10 @@ export const SellerMapPicker: React.FC<SellerMapPickerProps> = ({
     const handleAuthFailure = () => {
       if (!isMountedRef.current || !mapContainerRef.current) return;
       console.warn("[SellerMapPicker] Google Maps auth failure. Switching to Leaflet immediately.");
+      if (stopErrorObserver) {
+        stopErrorObserver();
+        stopErrorObserver = null;
+      }
       if (googleMapRef.current) {
         googleMapRef.current = null;
         googleMarkerRef.current = null;
@@ -296,6 +304,9 @@ export const SellerMapPicker: React.FC<SellerMapPickerProps> = ({
 
     return () => {
       isMountedRef.current = false;
+      if (stopErrorObserver) {
+        stopErrorObserver();
+      }
       window.removeEventListener("google-maps-auth-failure", handleAuthFailure);
       if (leafletMapRef.current) {
         try {

@@ -211,12 +211,18 @@ export function LocationProvider({ children }: LocationProviderProps) {
     if (typeof window !== "undefined") {
       localStorage.setItem("user-manually-selected-location", "true");
       localStorage.setItem("user-has-selected-location", "true");
+      localStorage.setItem("active-location-source", "guest");
+      localStorage.removeItem("active-selected-address-id");
       localStorage.setItem("active-selected-pincode", effectivePincode);
       localStorage.setItem("guest-pincode", effectivePincode);
       if (finalLocality) localStorage.setItem("guest-locality", finalLocality);
+      else localStorage.removeItem("guest-locality");
       if (finalCity) localStorage.setItem("guest-city", finalCity);
+      else localStorage.removeItem("guest-city");
       if (street) localStorage.setItem("guest-street", street);
+      else localStorage.removeItem("guest-street");
       if (formattedAddress) localStorage.setItem("guest-formatted-address", formattedAddress);
+      else localStorage.removeItem("guest-formatted-address");
       if (finalLat !== null && !isNaN(finalLat)) localStorage.setItem("guest-lat", String(finalLat));
       else localStorage.removeItem("guest-lat");
       if (finalLng !== null && !isNaN(finalLng)) localStorage.setItem("guest-lng", String(finalLng));
@@ -252,13 +258,19 @@ export function LocationProvider({ children }: LocationProviderProps) {
         if (typeof window !== "undefined") {
           localStorage.setItem("user-manually-selected-location", "true");
           localStorage.setItem("user-has-selected-location", "true");
+          localStorage.setItem("active-location-source", "saved");
+          localStorage.setItem("active-selected-address-id", addressId);
           localStorage.setItem("active-selected-pincode", target.pincode);
           localStorage.setItem("guest-pincode", target.pincode);
           localStorage.setItem("guest-locality", finalLocality);
           localStorage.setItem("guest-city", finalCity);
           if (target.street) localStorage.setItem("guest-street", target.street);
+          else localStorage.removeItem("guest-street");
+          localStorage.removeItem("guest-formatted-address");
           if (finalLat !== null && !isNaN(finalLat)) localStorage.setItem("guest-lat", String(finalLat));
+          else localStorage.removeItem("guest-lat");
           if (finalLng !== null && !isNaN(finalLng)) localStorage.setItem("guest-lng", String(finalLng));
+          else localStorage.removeItem("guest-lng");
           window.dispatchEvent(new Event("location-changed"));
           window.dispatchEvent(new Event("storage"));
         }
@@ -371,9 +383,17 @@ export function LocationProvider({ children }: LocationProviderProps) {
         }
       }
 
+      const activeLocationSource = typeof window !== "undefined" ? localStorage.getItem("active-location-source") : null;
+      const activeSelectedAddressId = typeof window !== "undefined" ? localStorage.getItem("active-selected-address-id") : null;
+
       // Prioritize the user's actively selected location if they chose one
       if (userSelectedPin) {
-        const matchedSaved = addressList.find((a) => a.pincode === userSelectedPin);
+        const matchedSaved =
+          activeLocationSource === "guest"
+            ? undefined
+            : (activeSelectedAddressId
+                ? addressList.find((a) => a.id === activeSelectedAddressId)
+                : addressList.find((a) => a.pincode === userSelectedPin));
         if (matchedSaved) {
           const pinCoords = getPincodeCoordinates(userSelectedPin);
           const resolvedLat = (parsedLat && !isNaN(parsedLat))

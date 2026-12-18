@@ -7,6 +7,8 @@ import {
     fetchPlaceSuggestions,
     fetchPlaceDetails,
     reverseGeocodeCoords,
+    attachGoogleMapErrorObserver,
+    hasGoogleMapsAuthFailed,
     PlacePredictionItem,
     NormalizedAddressDetails,
 } from "@/lib/google-maps";
@@ -15,6 +17,7 @@ import { getSafeCurrentPosition } from "@/lib/safe-geolocation";
 export interface AddressDetails {
     pincode?: string;
     street?: string;
+    locality?: string;
     landmark?: string;
     houseNumber?: string;
     city?: string;
@@ -76,6 +79,12 @@ export function HouseMapPicker({
     const [isLocatingGps, setIsLocatingGps] = useState(false);
     const searchWrapperRef = useRef<HTMLDivElement>(null);
     const searchDebounceRef = useRef<NodeJS.Timeout | null>(null);
+    const onChangeRef = useRef(onChange);
+    useEffect(() => {
+        onChangeRef.current = onChange;
+    }, [onChange]);
+    const coordsRef = useRef<{ lat: number | null; lng: number | null }>({ lat: latitude, lng: longitude });
+    coordsRef.current = { lat: latitude, lng: longitude };
 
     // Close dropdown on outside click
     useEffect(() => {
@@ -95,9 +104,10 @@ export function HouseMapPicker({
             try {
                 const details = await reverseGeocodeCoords(newLat, newLng);
                 if (isMountedRef.current) {
-                    onChange(newLat, newLng, {
+                    onChangeRef.current(newLat, newLng, {
                         pincode: details.pincode || "",
                         street: details.street || "",
+                        locality: details.locality || "",
                         landmark: details.landmark || "",
                         houseNumber: details.houseNumber || "",
                         city: details.city || "Pune",
@@ -109,28 +119,31 @@ export function HouseMapPicker({
                 console.warn("Reverse geocode warning:", err);
             }
         },
-        [onChange]
+        []
     );
 
     // Initialize Map (Google Maps or Leaflet Fallback)
     useEffect(() => {
         isMountedRef.current = true;
+        let stopErrorObserver: (() => void) | null = null;
 
-        const defaultLat = latitude || 18.5204;
-        const defaultLng = longitude || 73.8567;
+        const defaultLat = coordsRef.current.lat || 18.5204;
+        const defaultLng = coordsRef.current.lng || 73.8567;
 
         async function setupMap() {
             if (!isMountedRef.current || !mapContainerRef.current) return;
 
-            // 1. Attempt to load Google Maps JS SDK
-            const isGoogleLoaded = await loadGoogleMapsScript();
+            // 1. Attempt to load Google Maps JS SDK (skip immediately if prior auth/billing error occurred)
+            const isGoogleLoaded = !hasGoogleMapsAuthFailed() && (await loadGoogleMapsScript());
 
-            if (isGoogleLoaded && typeof (window as any).google?.maps?.Map === "function" && mapContainerRef.current) {
+            if (isGoogleLoaded && !hasGoogleMapsAuthFailed() && typeof (window as any).google?.maps?.Map === "function" && mapContainerRef.current) {
                 try {
                     const google = (window as any).google;
                     setMapEngine("google");
 
-                    const center = { lat: defaultLat, lng: defaultLng };
+                    const curLat = coordsRef.current.lat || defaultLat;
+                    const curLng = coordsRef.current.lng || defaultLng;
+                    const center = { lat: curLat, lng: curLng };
                     const map = new google.maps.Map(mapContainerRef.current, {
                         center,
                         zoom: 16,
@@ -142,6 +155,7 @@ export function HouseMapPicker({
                         mapId: "NEO_CLOUD_KITCHEN_MAP",
                     });
                     googleMapRef.current = map;
+                    stopErrorObserver = attachGoogleMapErrorObserver(mapContainerRef.current, handleAuthFailure);
 
                     // Create branded draggable Pin (Using AdvancedMarkerElement when available)
                     let marker: any = null;
@@ -211,7 +225,7 @@ export function HouseMapPicker({
                     }
                     googleMarkerRef.current = marker;
 
-                    if (!skipInitialReverseGeocode && (latitude === null || longitude === null)) {
+                    if (!skipInitialReverseGeocode && (coordsRef.current.lat === null || coordsRef.current.lng === null)) {
                         handleReverseGeocode(defaultLat, defaultLng);
                     }
 
@@ -263,10 +277,17 @@ export function HouseMapPicker({
                     });
                     leafletMapRef.current = map;
 
-                    L.tileLayer("https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png", {
-                        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-                        maxZoom: 19,
+                    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+                        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+                        subdomains: "abcd",
+                        maxZoom: 20,
                     }).addTo(map);
+
+                    setTimeout(() => {
+                        try {
+                            map.invalidateSize();
+                        } catch {}
+                    }, 200);
 
                     const marker = L.marker([lat, lng], { draggable: true }).addTo(map);
                     leafletMarkerRef.current = marker;
@@ -282,7 +303,7 @@ export function HouseMapPicker({
                         handleReverseGeocode(clickLat, clickLng);
                     });
 
-                    if (!skipInitialReverseGeocode && (latitude === null || longitude === null)) {
+                    if (!skipInitialReverseGeocode && (coordsRef.current.lat === null || coordsRef.current.lng === null)) {
                         handleReverseGeocode(lat, lng);
                     }
 
@@ -311,6 +332,10 @@ export function HouseMapPicker({
         const handleAuthFailure = () => {
             if (!isMountedRef.current || !mapContainerRef.current) return;
             console.warn("[HouseMapPicker] Google Maps auth failure. Switching to Leaflet immediately.");
+            if (stopErrorObserver) {
+                stopErrorObserver();
+                stopErrorObserver = null;
+            }
             if (googleMapRef.current) {
                 googleMapRef.current = null;
                 googleMarkerRef.current = null;
@@ -319,7 +344,7 @@ export function HouseMapPicker({
                 mapContainerRef.current.innerHTML = "";
             }
             setMapEngine("leaflet");
-            initLeaflet(defaultLat, defaultLng);
+            initLeaflet(coordsRef.current.lat || defaultLat, coordsRef.current.lng || defaultLng);
         };
 
         window.addEventListener("google-maps-auth-failure", handleAuthFailure);
@@ -328,6 +353,9 @@ export function HouseMapPicker({
 
         return () => {
             isMountedRef.current = false;
+            if (stopErrorObserver) {
+                stopErrorObserver();
+            }
             window.removeEventListener("google-maps-auth-failure", handleAuthFailure);
             if (leafletMapRef.current) {
                 try {
@@ -340,7 +368,7 @@ export function HouseMapPicker({
                 delete (mapContainerRef.current as any)._leaflet_id;
             }
         };
-    }, [handleReverseGeocode, skipInitialReverseGeocode, latitude, longitude]);
+    }, [handleReverseGeocode, skipInitialReverseGeocode]);
 
     // Update marker position and center map when latitude/longitude change from parent
     useEffect(() => {
