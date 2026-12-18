@@ -533,6 +533,35 @@ export const loginUser = async (req: Request) => {
     };
 };
 
+const ADMIN_PORTAL_ROLES = new Set(["ADMIN", "SUPERADMIN", "AGENT", "SUPPORT", "REEL_MANAGER"]);
+
+const buildRoleFilter = (requestedRole: string) => {
+    if (!requestedRole) return undefined;
+    if (requestedRole === "ADMIN" || requestedRole === "SUPERADMIN") {
+        return { in: Array.from(ADMIN_PORTAL_ROLES) };
+    }
+    return requestedRole;
+};
+
+const validateForgotPasswordRole = (requestedRole: string, actualRole: string) => {
+    const normalizedActual = (actualRole || "").toUpperCase();
+    if (requestedRole === "SELLER" && normalizedActual !== "SELLER") {
+        throw new ApiError("This account is not registered as a Seller/Kitchen account.", 403);
+    }
+    if (requestedRole === "DELIVERY" && normalizedActual !== "DELIVERY") {
+        throw new ApiError("This account is not registered as a Delivery Partner account.", 403);
+    }
+    if ((requestedRole === "ADMIN" || requestedRole === "SUPERADMIN") && !ADMIN_PORTAL_ROLES.has(normalizedActual)) {
+        throw new ApiError("This account is not authorized as an Admin / Superadmin account.", 403);
+    }
+    if (requestedRole === "USER" && normalizedActual !== "USER") {
+        if (ADMIN_PORTAL_ROLES.has(normalizedActual)) {
+            throw new ApiError("This is an Admin account. Please use Forgot Password from the Admin Login page.", 403);
+        }
+        throw new ApiError("This account is registered as a partner/seller. Please use the appropriate portal.", 403);
+    }
+};
+
 export const forgotPasswordRequest = async (req: Request) => {
     const { email, role, phone, identifier, method } = await req.json();
 
@@ -542,6 +571,7 @@ export const forgotPasswordRequest = async (req: Request) => {
     }
 
     const requestedRole = (role || "").toUpperCase();
+    const roleFilter = buildRoleFilter(requestedRole);
     const isEmailInput = rawInput.includes("@");
     const chosenMethod = method ? String(method).toLowerCase() : (isEmailInput ? "email" : "phone");
 
@@ -559,7 +589,7 @@ export const forgotPasswordRequest = async (req: Request) => {
         user = await db.user.findFirst({
             where: {
                 email: normalizedEmail,
-                ...(requestedRole ? { role: requestedRole } : {})
+                ...(roleFilter ? { role: roleFilter } : {})
             },
             include: { sellerProfile: true }
         });
@@ -585,7 +615,7 @@ export const forgotPasswordRequest = async (req: Request) => {
                     { phone: `+91 ${phoneDigits}` },
                     { phone: { contains: phoneDigits } }
                 ],
-                ...(requestedRole ? { role: requestedRole } : {})
+                ...(roleFilter ? { role: roleFilter } : {})
             },
             include: { sellerProfile: true }
         });
@@ -607,21 +637,20 @@ export const forgotPasswordRequest = async (req: Request) => {
 
     // If account not found in database:
     if (!user) {
-        const entity = requestedRole === "SELLER" ? "seller" : "user";
+        const entity =
+            requestedRole === "SELLER"
+                ? "seller"
+                : requestedRole === "DELIVERY"
+                ? "delivery partner"
+                : requestedRole === "ADMIN" || requestedRole === "SUPERADMIN"
+                ? "admin"
+                : "user";
         const medium = chosenMethod === "email" ? "this email ID" : "this mobile number";
         throw new ApiError(`No ${entity} found with ${medium}`, 404);
     }
 
     // Role Verification & Strict Separation:
-    if (requestedRole === "SELLER") {
-        if (user.role !== "SELLER") {
-            throw new ApiError("This account is not registered as a Seller/Kitchen account.", 403);
-        }
-    } else if (requestedRole === "USER") {
-        if (user.role !== "USER") {
-            throw new ApiError("This account is registered as a partner/seller. Please use the appropriate portal.", 403);
-        }
-    }
+    validateForgotPasswordRole(requestedRole, user.role);
 
     const masterMode = isMasterOtpEnabled();
     const generatedOtp = masterMode ? MASTER_OTP : generate6DigitOtp();
@@ -702,6 +731,7 @@ export const resetPasswordWithOtp = async (req: Request) => {
     }
 
     const requestedRole = (role || "").toUpperCase();
+    const roleFilter = buildRoleFilter(requestedRole);
 
     let user = null;
     const isEmailInput = rawInput.includes("@");
@@ -711,7 +741,7 @@ export const resetPasswordWithOtp = async (req: Request) => {
         user = await db.user.findFirst({
             where: {
                 email: normalizedEmail,
-                ...(requestedRole ? { role: requestedRole } : {})
+                ...(roleFilter ? { role: roleFilter } : {})
             }
         });
         if (!user) {
@@ -728,7 +758,7 @@ export const resetPasswordWithOtp = async (req: Request) => {
                     { phone: `+91 ${phoneDigits}` },
                     { phone: { contains: phoneDigits } }
                 ],
-                ...(requestedRole ? { role: requestedRole } : {})
+                ...(roleFilter ? { role: roleFilter } : {})
             }
         });
         if (!user) {
@@ -746,19 +776,18 @@ export const resetPasswordWithOtp = async (req: Request) => {
     }
 
     if (!user) {
-        const entity = requestedRole === "SELLER" ? "seller" : "user";
+        const entity =
+            requestedRole === "SELLER"
+                ? "seller"
+                : requestedRole === "DELIVERY"
+                ? "delivery partner"
+                : requestedRole === "ADMIN" || requestedRole === "SUPERADMIN"
+                ? "admin"
+                : "user";
         throw new ApiError(`No ${entity} found with the provided credentials.`, 404);
     }
 
-    if (requestedRole === "SELLER") {
-        if (user.role !== "SELLER") {
-            throw new ApiError("This account is not a Seller account.", 403);
-        }
-    } else if (requestedRole === "USER") {
-        if (user.role !== "USER") {
-            throw new ApiError("Access denied. Please reset password from the appropriate portal.", 403);
-        }
-    }
+    validateForgotPasswordRole(requestedRole, user.role);
 
     // Verify OTP against otpStore (by phone or email)
     const cleanUserPhone = user.phone ? String(user.phone).replace(/\D/g, "").slice(-10) : "";
