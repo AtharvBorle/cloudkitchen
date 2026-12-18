@@ -178,18 +178,18 @@ export default function MainCanvas({
 
   const formData = externalFormData || internalFormData;
 
-  // Saved UPI ID & Edit mode states
-  const initialSavedUpi = (initialData?.upiId || seller.upiId || (seller.profile as any)?.upiId || internalFormData?.upiId || "").trim();
+  // Saved UPI ID & Edit mode states — only lock based on persisted backend UPI, never unsubmitted draft keystrokes
+  const initialSavedUpi = (initialData?.upiId || seller.upiId || (seller.profile as any)?.upiId || "").trim();
   const [savedUpiId, setSavedUpiId] = useState<string>(initialSavedUpi);
   const [isEditingUpi, setIsEditingUpi] = useState<boolean>(!initialSavedUpi);
 
   useEffect(() => {
-    const fetched = (seller.upiId || (seller.profile as any)?.upiId || internalFormData?.upiId || "").trim();
+    const fetched = (seller.upiId || (seller.profile as any)?.upiId || "").trim();
     if (fetched && !savedUpiId) {
       setSavedUpiId(fetched);
       setIsEditingUpi(false);
     }
-  }, [seller.upiId, seller.profile, internalFormData?.upiId, savedUpiId]);
+  }, [seller.upiId, seller.profile, savedUpiId]);
 
   const [saving, setSaving] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");

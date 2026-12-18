@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { Check, ArrowRight, AlertCircle, Loader2 } from "lucide-react";
+import { Check, ArrowRight, AlertCircle, Loader2, Eye, X, ChevronLeft, ChevronRight } from "lucide-react";
 import styles from "./ConfirmRegistration.module.css";
 import {
   getSellerDraft,
@@ -29,6 +29,7 @@ export const ConfirmRegistration: React.FC<ConfirmRegistrationProps> = ({
 }) => {
   const { isRoomEnabled } = useRoomModule();
   const [liveDraft, setLiveDraft] = useState<SellerRegistrationDraft>(() => getSellerDraft());
+  const [previewIndex, setPreviewIndex] = useState<number | null>(null);
 
   useEffect(() => {
     const syncLive = () => {
@@ -99,15 +100,42 @@ export const ConfirmRegistration: React.FC<ConfirmRegistrationProps> = ({
     ifscCode: activeDraft.ifscCode || "—",
   };
 
-  // Collect all real uploaded preview images
-  const allImages = [
-    ...(activeDraft.kitchenPhotos || []),
-    ...(activeDraft.cuisinePhotos || []),
-    ...(isRoomEnabled ? (activeDraft.roomPhotos || []) : []),
-  ].filter((src) => Boolean(src && src !== "data:image/present")) as string[];
+  // Collect all real uploaded preview images with descriptive labels
+  const allMediaItems = [
+    ...(activeDraft.kitchenPhotos || [])
+      .filter((src): src is string => Boolean(src && src !== "data:image/present"))
+      .map((src, idx) => ({ src, label: `Kitchen Photo ${idx + 1}` })),
+    ...(activeDraft.cuisinePhotos || [])
+      .filter((src): src is string => Boolean(src && src !== "data:image/present"))
+      .map((src, idx) => ({ src, label: `Cuisine Photo ${idx + 1}` })),
+    ...(isRoomEnabled
+      ? (activeDraft.roomPhotos || [])
+          .filter((src): src is string => Boolean(src && src !== "data:image/present"))
+          .map((src, idx) => ({ src, label: `Room Photo ${idx + 1}` }))
+      : []),
+  ];
+  const allImages = allMediaItems.map((item) => item.src);
+  const previewImages = allMediaItems.slice(0, 3);
+  const remainingCount = Math.max(0, allMediaItems.length - 3);
 
-  const previewImages = allImages.slice(0, 3);
-  const remainingCount = Math.max(0, allImages.length - 3);
+  useEffect(() => {
+    if (previewIndex === null) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setPreviewIndex(null);
+      } else if (e.key === "ArrowLeft") {
+        setPreviewIndex((prev) =>
+          prev === null ? null : (prev - 1 + allMediaItems.length) % allMediaItems.length
+        );
+      } else if (e.key === "ArrowRight") {
+        setPreviewIndex((prev) =>
+          prev === null ? null : (prev + 1) % allMediaItems.length
+        );
+      }
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [previewIndex, allMediaItems.length]);
 
   return (
     <div className={styles.containerWrapper}>
@@ -248,20 +276,50 @@ export const ConfirmRegistration: React.FC<ConfirmRegistrationProps> = ({
         <div className={styles.mobileCard}>
           <div className={styles.cardHeader}>
             <h3 className={styles.cardTitle}>Media ({allImages.length} Photos)</h3>
-            <Link href={sellerRoute("/seller/media-gallery?from=review")} className={styles.editLink}>
-              Edit
-            </Link>
+            <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+              {allImages.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setPreviewIndex(0)}
+                  className={styles.previewActionLink}
+                >
+                  <Eye size={13} />
+                  <span>Preview</span>
+                </button>
+              )}
+              <Link href={sellerRoute("/seller/media-gallery?from=review")} className={styles.editLink}>
+                Edit
+              </Link>
+            </div>
           </div>
           <div className={styles.thumbnailsRow}>
-            {previewImages.map((src, idx) => (
-              <img
+            {previewImages.map((item, idx) => (
+              <button
                 key={idx}
-                src={src}
-                alt={`Media thumbnail ${idx + 1}`}
-                className={styles.thumbImage}
-              />
+                type="button"
+                onClick={() => setPreviewIndex(idx)}
+                className={styles.thumbButton}
+                title={`Preview ${item.label}`}
+                aria-label={`Preview ${item.label}`}
+              >
+                <img
+                  src={item.src}
+                  alt={item.label}
+                  className={styles.thumbImage}
+                />
+              </button>
             ))}
-            {remainingCount > 0 && <div className={styles.thumbMoreSlot}>+{remainingCount}</div>}
+            {remainingCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setPreviewIndex(3)}
+                className={styles.thumbMoreSlot}
+                title="View remaining uploaded photos"
+                aria-label={`View ${remainingCount} more uploaded photos`}
+              >
+                +{remainingCount}
+              </button>
+            )}
             {allImages.length === 0 && <span style={{ fontSize: "0.8rem", color: "#94a3b8" }}>No photos uploaded</span>}
           </div>
         </div>
@@ -375,20 +433,50 @@ export const ConfirmRegistration: React.FC<ConfirmRegistrationProps> = ({
           <div className={styles.sectionBlock}>
             <div className={styles.sectionHeader}>
               <h3 className={styles.sectionTitle}>Media Assets ({allImages.length} Photos)</h3>
-              <Link href={sellerRoute("/seller/media-gallery?from=review")} className={styles.editBtn}>
-                Edit
-              </Link>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                {allImages.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setPreviewIndex(0)}
+                    className={styles.previewBtn}
+                  >
+                    <Eye size={14} />
+                    <span>Preview All</span>
+                  </button>
+                )}
+                <Link href={sellerRoute("/seller/media-gallery?from=review")} className={styles.editBtn}>
+                  Edit
+                </Link>
+              </div>
             </div>
             <div className={styles.thumbnailsRow} style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-              {previewImages.map((src, idx) => (
-                <img
+              {previewImages.map((item, idx) => (
+                <button
                   key={idx}
-                  src={src}
-                  alt={`Media asset ${idx + 1}`}
-                  className={styles.thumbImage}
-                />
+                  type="button"
+                  onClick={() => setPreviewIndex(idx)}
+                  className={styles.thumbButton}
+                  title={`Click to preview ${item.label}`}
+                  aria-label={`Preview ${item.label}`}
+                >
+                  <img
+                    src={item.src}
+                    alt={item.label}
+                    className={styles.thumbImage}
+                  />
+                </button>
               ))}
-              {remainingCount > 0 && <div className={styles.thumbMoreSlot}>+{remainingCount}</div>}
+              {remainingCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setPreviewIndex(3)}
+                  className={styles.thumbMoreSlot}
+                  title="Click to preview remaining photos"
+                  aria-label={`Preview ${remainingCount} more uploaded photos`}
+                >
+                  +{remainingCount}
+                </button>
+              )}
               {allImages.length === 0 && (
                 <span style={{ fontSize: "0.85rem", color: "#94a3b8" }}>No photos uploaded yet</span>
               )}
@@ -439,6 +527,92 @@ export const ConfirmRegistration: React.FC<ConfirmRegistrationProps> = ({
           )}
         </button>
       </div>
+
+      {/* Full-Size Media Lightbox Preview Modal */}
+      {previewIndex !== null && allMediaItems[previewIndex] && (
+        <div
+          className={styles.lightboxOverlay}
+          onClick={() => setPreviewIndex(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Uploaded Media Preview"
+        >
+          <div className={styles.lightboxCard} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.lightboxHeader}>
+              <div>
+                <span className={styles.lightboxTitle}>
+                  {allMediaItems[previewIndex].label}
+                </span>
+                <span className={styles.lightboxCounter}>
+                  Photo {previewIndex + 1} of {allMediaItems.length}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewIndex(null)}
+                className={styles.lightboxCloseBtn}
+                aria-label="Close preview"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className={styles.lightboxStage}>
+              {allMediaItems.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPreviewIndex(
+                      (previewIndex - 1 + allMediaItems.length) % allMediaItems.length
+                    )
+                  }
+                  className={`${styles.lightboxNavBtn} ${styles.lightboxNavPrev}`}
+                  aria-label="Previous photo"
+                >
+                  <ChevronLeft size={22} />
+                </button>
+              )}
+
+              <img
+                src={allMediaItems[previewIndex].src}
+                alt={allMediaItems[previewIndex].label}
+                className={styles.lightboxImage}
+              />
+
+              {allMediaItems.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPreviewIndex((previewIndex + 1) % allMediaItems.length)
+                  }
+                  className={`${styles.lightboxNavBtn} ${styles.lightboxNavNext}`}
+                  aria-label="Next photo"
+                >
+                  <ChevronRight size={22} />
+                </button>
+              )}
+            </div>
+
+            {allMediaItems.length > 1 && (
+              <div className={styles.lightboxThumbStrip}>
+                {allMediaItems.map((item, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setPreviewIndex(idx)}
+                    className={`${styles.lightboxStripThumb} ${
+                      idx === previewIndex ? styles.lightboxStripThumbActive : ""
+                    }`}
+                    title={item.label}
+                  >
+                    <img src={item.src} alt={item.label} />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

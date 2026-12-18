@@ -24,6 +24,8 @@ import {
   ShieldCheck,
   Lock,
   Tag,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
 import { fetchApi } from "@/lib/fetch-api";
@@ -223,6 +225,9 @@ export default function SellerReadinessChecklist({
   const [menuImageFile, setMenuImageFile] = useState<File | null>(null);
   const [menuImagePreview, setMenuImagePreview] = useState<string>("");
   const menuInputRef = useRef<HTMLInputElement>(null);
+
+  // Modal 7 (Add Delivery Person) password visibility toggle
+  const [showRiderPassword, setShowRiderPassword] = useState(false);
 
   // Modal 0: Platform Subscription & Payment state
   const [plans, setPlans] = useState<SubscriptionPlanOption[]>([]);
@@ -1154,7 +1159,7 @@ export default function SellerReadinessChecklist({
                 </div>
                 <div>
                   <h3 className={styles.modalTitle}>Kitchen Card Grid Photo</h3>
-                  <span style={{ fontSize: "0.8rem", color: "#64748b" }}>Step 1 of 7</span>
+                  <span style={{ fontSize: "0.8rem", color: "#64748b" }}>Step 2 of 8</span>
                 </div>
               </div>
               <button type="button" onClick={() => setActiveModal(null)} className={styles.modalCloseBtn}>
@@ -1240,7 +1245,7 @@ export default function SellerReadinessChecklist({
                 </div>
                 <div>
                   <h3 className={styles.modalTitle}>Storefront Cover Image</h3>
-                  <span style={{ fontSize: "0.8rem", color: "#64748b" }}>Step 2 of 7</span>
+                  <span style={{ fontSize: "0.8rem", color: "#64748b" }}>Step 3 of 8</span>
                 </div>
               </div>
               <button type="button" onClick={() => setActiveModal(null)} className={styles.modalCloseBtn}>
@@ -1326,7 +1331,7 @@ export default function SellerReadinessChecklist({
                 </div>
                 <div>
                   <h3 className={styles.modalTitle}>Review Delivery Radius</h3>
-                  <span style={{ fontSize: "0.8rem", color: "#64748b" }}>Step 3 of 7</span>
+                  <span style={{ fontSize: "0.8rem", color: "#64748b" }}>Step 4 of 8</span>
                 </div>
               </div>
               <button type="button" onClick={() => setActiveModal(null)} className={styles.modalCloseBtn}>
@@ -1340,20 +1345,47 @@ export default function SellerReadinessChecklist({
                 <p className={styles.radiusHint}>
                   Customers within <strong>{deliveryRadius} km</strong> from your outlet coordinates can view your kitchen and place orders.
                 </p>
-                <input
-                  type="range"
-                  min="1"
-                  max="15"
-                  step="0.5"
-                  value={deliveryRadius}
-                  onChange={(e) => setDeliveryRadius(parseFloat(e.target.value))}
-                  className={styles.radiusSlider}
-                />
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.78rem", color: "#64748b", marginTop: "4px" }}>
-                  <span>1 km (Hyperlocal)</span>
-                  <span>5 km (Standard)</span>
-                  <span>15 km (Maximum)</span>
-                </div>
+                {(() => {
+                  const pct = ((deliveryRadius - 1) / (15 - 1)) * 100;
+                  const standardPct = ((5 - 1) / (15 - 1)) * 100;
+                  return (
+                    <>
+                      <input
+                        type="range"
+                        min="1"
+                        max="15"
+                        step="0.5"
+                        value={deliveryRadius}
+                        onChange={(e) => setDeliveryRadius(parseFloat(e.target.value))}
+                        className={styles.radiusSlider}
+                        style={{
+                          background: `linear-gradient(to right, #ea580c 0%, #ea580c ${pct}%, #cbd5e1 ${pct}%, #cbd5e1 100%)`,
+                        }}
+                      />
+                      <div className={styles.radiusLabelsTrack}>
+                        <div className={styles.radiusLabelLeft}>
+                          <strong>1 km</strong>
+                          <span>Hyperlocal</span>
+                        </div>
+                        <div
+                          className={styles.radiusLabelStandard}
+                          style={{
+                            left: `calc(10px + ${(standardPct / 100).toFixed(4)} * (100% - 20px))`,
+                            color: deliveryRadius === 5 ? "#c2410c" : "#64748b",
+                          }}
+                        >
+                          <span className={styles.radiusTick} />
+                          <strong>5 km</strong>
+                          <span>Standard</span>
+                        </div>
+                        <div className={styles.radiusLabelRight}>
+                          <strong>15 km</strong>
+                          <span>Maximum</span>
+                        </div>
+                      </div>
+                    </>
+                  );
+                })()}
               </div>
 
               {errorMessage && (
@@ -1387,7 +1419,7 @@ export default function SellerReadinessChecklist({
                 </div>
                 <div>
                   <h3 className={styles.modalTitle}>Review Operating Hours</h3>
-                  <span style={{ fontSize: "0.8rem", color: "#64748b" }}>Step 4 of 7</span>
+                  <span style={{ fontSize: "0.8rem", color: "#64748b" }}>Step 5 of 8</span>
                 </div>
               </div>
               <button type="button" onClick={() => setActiveModal(null)} className={styles.modalCloseBtn}>
@@ -1502,7 +1534,7 @@ export default function SellerReadinessChecklist({
                 </div>
                 <div>
                   <h3 className={styles.modalTitle}>Add UPI ID to Get Payments</h3>
-                  <span style={{ fontSize: "0.8rem", color: "#64748b" }}>Step 5 of 7</span>
+                  <span style={{ fontSize: "0.8rem", color: "#64748b" }}>Step 6 of 8</span>
                 </div>
               </div>
               <button type="button" onClick={() => setActiveModal(null)} className={styles.modalCloseBtn}>
@@ -1615,7 +1647,7 @@ export default function SellerReadinessChecklist({
                 </div>
                 <div>
                   <h3 className={styles.modalTitle}>Add Delivery Person</h3>
-                  <span style={{ fontSize: "0.8rem", color: "#64748b" }}>Step 6 of 7</span>
+                  <span style={{ fontSize: "0.8rem", color: "#64748b" }}>Step 7 of 8</span>
                 </div>
               </div>
               <button type="button" onClick={() => setActiveModal(null)} className={styles.modalCloseBtn}>
@@ -1665,14 +1697,25 @@ export default function SellerReadinessChecklist({
               <div className={styles.formRow}>
                 <div className={styles.formGroup}>
                   <label className={styles.formLabel}>Login Password *</label>
-                  <input
-                    type="password"
-                    placeholder="Password for rider app"
-                    value={riderForm.password}
-                    onChange={(e) => setRiderForm({ ...riderForm, password: e.target.value })}
-                    className={styles.formInput}
-                    required
-                  />
+                  <div className={styles.passwordInputWrapper}>
+                    <input
+                      type={showRiderPassword ? "text" : "password"}
+                      placeholder="Password for rider app"
+                      value={riderForm.password}
+                      onChange={(e) => setRiderForm({ ...riderForm, password: e.target.value })}
+                      className={`${styles.formInput} ${styles.passwordInputField}`}
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowRiderPassword((prev) => !prev)}
+                      className={styles.passwordToggleBtn}
+                      aria-label={showRiderPassword ? "Hide password" : "Show password"}
+                      title={showRiderPassword ? "Hide password" : "Show password"}
+                    >
+                      {showRiderPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                    </button>
+                  </div>
                 </div>
                 <div className={styles.formGroup}>
                   <label className={styles.formLabel}>Vehicle Type</label>
@@ -1731,7 +1774,7 @@ export default function SellerReadinessChecklist({
                 </div>
                 <div>
                   <h3 className={styles.modalTitle}>Add Item to Menu</h3>
-                  <span style={{ fontSize: "0.8rem", color: "#64748b" }}>Step 7 of 7</span>
+                  <span style={{ fontSize: "0.8rem", color: "#64748b" }}>Step 8 of 8</span>
                 </div>
               </div>
               <button type="button" onClick={() => setActiveModal(null)} className={styles.modalCloseBtn}>

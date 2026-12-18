@@ -630,11 +630,115 @@
 }
 
 .radiusSlider {
+  -webkit-appearance: none;
+  appearance: none;
   width: 100%;
-  accent-color: #ff5500;
   height: 6px;
-  margin: 12px 0 6px 0;
+  border-radius: 999px;
+  background: #cbd5e1;
+  outline: none;
+  margin: 14px 0 10px 0;
   cursor: pointer;
+}
+
+.radiusSlider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #334155;
+  border: 3px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);
+  cursor: pointer;
+}
+
+.radiusSlider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #334155;
+  border: 3px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);
+  cursor: pointer;
+}
+
+.radiusLabelsTrack {
+  position: relative;
+  width: 100%;
+  height: 36px;
+  font-size: 0.74rem;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+.radiusLabelLeft,
+.radiusLabelStandard,
+.radiusLabelRight {
+  position: absolute;
+  top: 4px;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.radiusLabelLeft {
+  left: 0;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.radiusLabelStandard {
+  transform: translateX(-50%);
+  align-items: center;
+  text-align: center;
+}
+
+.radiusLabelRight {
+  right: 0;
+  align-items: flex-end;
+  text-align: right;
+}
+
+.radiusTick {
+  width: 2px;
+  height: 6px;
+  background-color: #cbd5e1;
+  border-radius: 1px;
+  margin-bottom: 2px;
+  margin-top: -6px;
+}
+
+.passwordInputWrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.passwordInputField {
+  padding-right: 42px !important;
+}
+
+.passwordToggleBtn {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+}
+
+.passwordToggleBtn:hover {
+  color: #0f172a;
+  background-color: #f1f5f9;
 }
 
 /* Operating hours list */
