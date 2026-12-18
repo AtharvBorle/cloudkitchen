@@ -378,7 +378,7 @@ export const ResSellerProfile: React.FC<ResSellerProfileProps> = ({
       showToast("Profile Changes Saved Successfully!");
     } else {
       try {
-        await fetchApi("/api/seller/profile", {
+        const res = await fetchApi("/api/seller/profile", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -395,7 +395,12 @@ export const ResSellerProfile: React.FC<ResSellerProfileProps> = ({
             upiId,
           }),
         });
-        if (upiId && upiId.trim().includes("@")) {
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          showToast(errData.message || "Failed to save profile changes");
+          return;
+        }
+        if (upiId && validateUpiId(upiId).isValid) {
           setSavedUpiId(upiId.trim());
           setIsEditingUpi(false);
         }
