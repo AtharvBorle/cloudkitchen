@@ -6,6 +6,19 @@ import { getCategoryExpiries } from "@/lib/subscription";
 import { revalidateTag } from "next/cache";
 import { emitMenuUpdated } from "@/lib/realtime-events";
 
+const MAX_DISH_DESCRIPTION_WORDS = 50;
+
+const validateDishDescriptionWords = (rawDescription: string) => {
+    const cleanDesc = rawDescription
+        .replace(/^\(Serves\s*[1-4]\)\s*/i, '')
+        .replace(/^\[Serves:\s*[1-4]\]\s*/i, '')
+        .trim();
+    const descWords = cleanDesc ? cleanDesc.split(/\s+/).filter(Boolean).length : 0;
+    if (descWords > MAX_DISH_DESCRIPTION_WORDS) {
+        throw new ApiError(`Description must not exceed ${MAX_DISH_DESCRIPTION_WORDS} words`, 400);
+    }
+};
+
 const checkFoodCategoryActive = async (userId: string) => {
     const sellerProfile = await db.sellerProfile.findUnique({
         where: { userId }
@@ -271,10 +284,7 @@ export const createMenuItem = async (req: Request) => {
     if (!description || !description.trim()) {
         throw new ApiError("Description is required", 400);
     }
-    const cleanDesc = description.replace(/^\(Serves\s*[1-4]\)\s*/i, '').replace(/^\[Serves:\s*[1-4]\]\s*/i, '').trim();
-    if (cleanDesc.length > 50) {
-        throw new ApiError("Description must not exceed 50 characters", 400);
-    }
+    validateDishDescriptionWords(description);
 
     const rawAddons = (formData.get("addons") as string | null) || (formData.get("variants") as string | null);
     let addonsStr = "[]";
@@ -448,10 +458,7 @@ export const updateMenuItem = async (req: Request, id: string) => {
 
         if (name !== null) dataToUpdate.name = name.trim();
         if (description !== null) {
-            const cleanDesc = description.replace(/^\(Serves\s*[1-4]\)\s*/i, '').replace(/^\[Serves:\s*[1-4]\]\s*/i, '').trim();
-            if (cleanDesc.length > 50) {
-                throw new ApiError("Description must not exceed 50 characters", 400);
-            }
+            validateDishDescriptionWords(description);
             dataToUpdate.description = description;
         }
         if (price !== null && !isNaN(parseFloat(price))) dataToUpdate.price = parseFloat(price);
@@ -523,10 +530,7 @@ export const updateMenuItem = async (req: Request, id: string) => {
         if (body.description !== undefined) {
             const rawDesc = body.comment !== undefined ? body.comment : body.description;
             if (typeof rawDesc === "string") {
-                const cleanDesc = rawDesc.replace(/^\(Serves\s*[1-4]\)\s*/i, '').replace(/^\[Serves:\s*[1-4]\]\s*/i, '').trim();
-                if (cleanDesc.length > 50) {
-                    throw new ApiError("Description must not exceed 50 characters", 400);
-                }
+                validateDishDescriptionWords(rawDesc);
             }
             dataToUpdate.description = rawDesc;
         }
