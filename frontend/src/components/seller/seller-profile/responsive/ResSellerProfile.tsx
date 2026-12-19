@@ -38,7 +38,7 @@ import { useRoomModule } from "@/context/RoomModuleContext";
 
 import { useSellerProfile, isGenericFallbackName, updateCachedProfile, computeInitials } from "@/hooks/useSellerProfile";
 import { useSellerNotifications } from "@/hooks/useSellerNotifications";
-import { sellerRoute } from "@/lib/portal-urls";
+import { sellerRoute, getPortalOrigin } from "@/lib/portal-urls";
 
 export interface PlanServiceItem {
   id: string;
@@ -141,16 +141,16 @@ export const ResSellerProfile: React.FC<ResSellerProfileProps> = ({
     initialTrackingId || seller.trackingId || (seller.profile as any)?.trackingId || ""
   );
 
-  // Origin & Dynamic URIs
-  const [currentOrigin, setCurrentOrigin] = useState("");
+  // Customer-facing Origin & Dynamic URIs
+  const [customerOrigin, setCustomerOrigin] = useState("https://neocloudbites.com");
   useEffect(() => {
     if (typeof window !== "undefined") {
-      setCurrentOrigin(window.location.origin);
+      setCustomerOrigin(getPortalOrigin("customer", window.location.host, window.location.protocol));
     }
   }, []);
 
   const sellerTrackingId = trackingId || seller.trackingId || (seller.profile as any)?.trackingId || seller.id || "store";
-  const shopUrl = `${currentOrigin || "https://neocloud.app"}/shop/${sellerTrackingId}`;
+  const shopUrl = `${customerOrigin}/shop/${sellerTrackingId}`;
 
   const activeUpiId = (upiId || seller.upiId || (seller.profile as any)?.upiId || "").trim();
   const businessTitle = outletName || seller.businessName || "Neo Cloud Kitchen";

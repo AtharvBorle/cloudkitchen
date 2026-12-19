@@ -21,14 +21,16 @@ import {
   Sparkles,
   ShieldCheck,
   Loader2,
+  FileSpreadsheet,
 } from "lucide-react";
 import ResponsiveNavMenu from "../../nav/ResponsiveNavMenu";
 import RejectOrderModal from "../RejectOrderModal";
 import ToastNotification from "../ToastNotification";
 import PaginationControls from "../../common/PaginationControls";
 import DeliveryOtpModal from "../../subscription/DeliveryOtpModal";
-import { getRemainingSeconds } from "../SellerOrders";
+import { getRemainingSeconds, formatOrderDeliveryAddress } from "../SellerOrders";
 import { fetchApi } from "@/lib/fetch-api";
+import { downloadOrdersExcelReport, OrderExcelRow } from "@/lib/export-orders-excel";
 import {
   markSubscriberMealDeliveryStatus,
   MealSubscriber,
@@ -82,6 +84,9 @@ export interface ResponsiveOrderItem {
   deliveryPersonName?: string | null;
   riderName?: string | null;
   riderPhone?: string | null;
+  deliveryAddress?: string | null;
+  rawAmount?: number;
+  dateTimeText?: string;
 }
 
 export function normalizeStatus(
@@ -592,6 +597,62 @@ export const ResponsiveSellerOrders: React.FC<ResponsiveSellerOrdersProps> = ({
     return filteredOrders.slice(startIndex, startIndex + numSize);
   }, [filteredOrders, currentPage, pageSize]);
 
+  const handleExportExcel = () => {
+    if (filteredOrders.length === 0) {
+      setToast({
+        type: "error",
+        text: "No orders available to export.",
+      });
+      return;
+    }
+
+    const excelRows: OrderExcelRow[] = filteredOrders.map((o) => {
+      const effStatus = getEffectiveStatus(o);
+      const isUserCancelled =
+        effStatus === "Cancelled" &&
+        (o.cancelledBy === "USER" ||
+          (Boolean(o.cancellationReason) && /cancelled by (customer|user|you)/i.test(o.cancellationReason || "")));
+      const statusLabel = isUserCancelled
+        ? o.cancellationReason
+          ? `Cancelled by User (${o.cancellationReason})`
+          : "Cancelled by User"
+        : effStatus;
+      const numericAmount =
+        o.rawAmount !== undefined
+          ? Number(o.rawAmount)
+          : parseFloat(String(o.totalAmount || "0").replace(/[^0-9.]/g, "")) || 0;
+      const formattedDt =
+        o.dateTimeText ||
+        (o.createdAt
+          ? new Date(o.createdAt).toLocaleString("en-IN", {
+              day: "2-digit",
+              month: "short",
+              year: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+              hour12: true,
+            })
+          : o.timeAgo || "-");
+
+      return {
+        orderId: o.orderNumber || o.id,
+        customerName: o.customerName || "Customer",
+        deliveryAddress: o.deliveryAddress ? formatOrderDeliveryAddress(o.deliveryAddress) : "N/A",
+        items: o.itemsText || "-",
+        amount: numericAmount,
+        status: statusLabel,
+        deliveryPartner: o.riderName || o.deliveryPersonName || "Unassigned",
+        dateTime: formattedDt,
+      };
+    });
+
+    const filename = downloadOrdersExcelReport(excelRows, "seller-orders-report");
+    setToast({
+      type: "success",
+      text: `Exported ${excelRows.length} order${excelRows.length === 1 ? "" : "s"} to Excel (${filename}).`,
+    });
+  };
+
   const handleCardClick = (order: ResponsiveOrderItem) => {
     if (onOrderClick) {
       onOrderClick(order);
@@ -800,6 +861,22 @@ export const ResponsiveSellerOrders: React.FC<ResponsiveSellerOrdersProps> = ({
 
         {/* Orders Content Area */}
         <main className={styles.contentArea}>
+          <div className={styles.mobileActionBar}>
+            <span className={styles.mobileOrderCount}>
+              Showing {filteredOrders.length} order{filteredOrders.length === 1 ? "" : "s"}
+            </span>
+            <button
+              type="button"
+              className={styles.mobileExportBtn}
+              onClick={handleExportExcel}
+              disabled={loading || filteredOrders.length === 0}
+              title="Download orders report in Excel (.xlsx)"
+            >
+              <FileSpreadsheet size={14} />
+              <span>Export Excel</span>
+            </button>
+          </div>
+
           {loading && ordersList.length === 0 ? (
             <div className={styles.loadingContainer}>
               <Loader2 size={32} style={{ animation: "spin 1s linear infinite" }} />
