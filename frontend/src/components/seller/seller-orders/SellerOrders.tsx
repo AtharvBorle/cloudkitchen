@@ -24,6 +24,7 @@ import {
   Check,
   ShieldCheck,
   Receipt,
+  FileSpreadsheet,
 } from "lucide-react";
 import ConsoleSidebar from "../sidebar/Sidebar";
 import Topbar from "../nav/Topbar";
@@ -50,6 +51,7 @@ import {
 } from "@/lib/meal-slots";
 import styles from "./SellerOrders.module.css";
 import { sellerRoute } from "@/lib/portal-urls";
+import { downloadOrdersExcelReport, OrderExcelRow } from "@/lib/export-orders-excel";
 
 export const ORDER_EXPIRY_MS = 5 * 60 * 1000; // 5 minutes
 
@@ -1109,6 +1111,42 @@ export const SellerOrders: React.FC<SellerOrdersProps> = ({
     setCurrentPage(1);
   };
 
+  const handleExportExcel = () => {
+    if (filteredOrders.length === 0) {
+      setToast({
+        type: "error",
+        text: "No orders available to export for the current filters.",
+      });
+      return;
+    }
+
+    const excelRows: OrderExcelRow[] = filteredOrders.map((o) => {
+      let effStatus: string = o.status;
+      if (o.status === "Pending" && getRemainingSeconds(o.createdAt, now) <= 0) {
+        effStatus = "Cancelled";
+      } else if (o.status === "Cancelled" && (o.cancelledBy === "USER" || (o.cancellationReason && /cancelled by (customer|user|you)/i.test(o.cancellationReason)))) {
+        effStatus = o.cancellationReason ? `Cancelled by User (${o.cancellationReason})` : "Cancelled by User";
+      }
+
+      return {
+        orderId: o.orderId || o.id,
+        customerName: o.customer || "Customer",
+        deliveryAddress: o.room || "N/A",
+        items: o.items || "-",
+        amount: Number(o.rawTotal) || 0,
+        status: effStatus,
+        deliveryPartner: o.deliveryPersonName || "Unassigned",
+        dateTime: [o.date, o.time].filter(Boolean).join(", "),
+      };
+    });
+
+    const filename = downloadOrdersExcelReport(excelRows, "seller-orders-report");
+    setToast({
+      type: "success",
+      text: `Exported ${excelRows.length} order${excelRows.length === 1 ? "" : "s"} to Excel (${filename}).`,
+    });
+  };
+
   const getStatusBadgeClass = (status: OrderRow["status"]) => {
     switch (status) {
       case "Preparing":
@@ -1253,6 +1291,18 @@ export const SellerOrders: React.FC<SellerOrdersProps> = ({
                 <option value="TOTAL_LOW">Total: Low to High</option>
                 <option value="CUSTOMER_AZ">Customer: A to Z</option>
               </select>
+
+              {/* Export Orders to Excel (.xlsx) */}
+              <button
+                type="button"
+                className={styles.exportExcelBtn}
+                onClick={handleExportExcel}
+                disabled={loading || filteredOrders.length === 0}
+                title="Download orders report in Excel (.xlsx)"
+              >
+                <FileSpreadsheet size={15} />
+                <span>Export Excel</span>
+              </button>
             </div>
           </div>
 
