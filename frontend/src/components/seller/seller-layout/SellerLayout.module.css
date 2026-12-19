@@ -136,37 +136,109 @@
   flex-shrink: 0;
 }
 
-.mobileDotsStepper {
+.mobileStepper {
   display: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  width: 100%;
+  padding: 16px 0 18px 0;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.mobileStepSlot {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.mobileStepConnector {
+  position: absolute;
+  top: 11px;
+  left: -50%;
+  width: 100%;
+  height: 2px;
+  background-color: #e2e8f0;
+  z-index: 0;
+  transition: background-color 0.25s ease;
+}
+
+.mobileStepConnectorActive {
+  background-color: #f97316;
+}
+
+.mobileStepLink {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-decoration: none;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0 2px;
+}
+
+.mobileStepCircle {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 16px 0 20px 0;
+  font-size: 11px;
+  font-weight: 700;
+  box-sizing: border-box;
   flex-shrink: 0;
+  transition: all 0.2s ease;
 }
 
-.dotActive {
-  width: 22px;
-  height: 6px;
+.mobileStepCircleActive {
   background-color: #f97316;
-  border-radius: 4px;
-  transition: all 0.3s ease;
+  border: 1.5px solid #f97316;
+  color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.16);
 }
 
-.dotCompleted {
-  width: 6px;
-  height: 6px;
+.mobileStepCircleCompleted {
   background-color: #f97316;
-  border-radius: 50%;
-  transition: all 0.3s ease;
+  border: 1.5px solid #f97316;
+  color: #ffffff;
 }
 
-.dotInactive {
-  width: 6px;
-  height: 6px;
-  background-color: #e2e8f0;
-  border-radius: 50%;
-  transition: all 0.3s ease;
+.mobileStepCircleInactive {
+  background-color: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  color: #64748b;
+}
+
+.mobileStepLabel {
+  font-size: 10.5px;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.mobileStepLabelActive {
+  color: #ea580c;
+  font-weight: 700;
+}
+
+.mobileStepLabelCompleted {
+  color: #334155;
+  font-weight: 600;
+}
+
+.mobileStepLabelInactive {
+  color: #64748b;
+  font-weight: 500;
 }
 
 /* Tablet & Medium Screen Support (769px - 1024px) */
@@ -218,7 +290,7 @@
     display: none !important;
   }
 
-  .mobileDotsStepper {
+  .mobileStepper {
     display: flex !important;
   }
 

@@ -18,7 +18,7 @@ export interface SellerStepperProps {
   onStepClick?: (stepId: number) => void;
 }
 
-const DEFAULT_STEPS: StepItem[] = [
+export const DEFAULT_SELLER_STEPS: StepItem[] = [
   { id: 1, label: "Account", href: sellerRoute("/seller/account-information") },
   { id: 2, label: "Business", href: sellerRoute("/seller/business-information") },
   { id: 3, label: "Legal", href: sellerRoute("/seller/legal-documents") },
@@ -28,7 +28,7 @@ const DEFAULT_STEPS: StepItem[] = [
 
 export const SellerStepper: React.FC<SellerStepperProps> = ({
   currentStep = 2,
-  steps = DEFAULT_STEPS,
+  steps = DEFAULT_SELLER_STEPS,
   onStepClick,
 }) => {
   const [host, setHost] = React.useState("");

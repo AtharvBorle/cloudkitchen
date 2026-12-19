@@ -292,7 +292,7 @@ export const ResSellerLogin: React.FC<ResSellerLoginProps> = ({
         <div className={styles.bottomSection}>
           <div className={styles.dividerRow}>
             <div className={styles.dividerLine} />
-            <span className={styles.dividerText}>New to Neo Cloud Room?</span>
+            <span className={styles.dividerText}>New to NeoCloudBites?</span>
           </div>
 
           <Link href={resolvedOnboardingHref} className={styles.onboardingBtn}>
