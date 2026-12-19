@@ -29,7 +29,7 @@ import {
 } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
 import SellerMapPicker from "@/components/seller/seller-registration/business-information/SellerMapPicker";
-import { sellerRoute } from "@/lib/portal-urls";
+import { sellerRoute, getPortalOrigin } from "@/lib/portal-urls";
 
 export interface SellerProfileData {
   ownerName: string;
@@ -234,16 +234,16 @@ export default function MainCanvas({
     }, 600);
   };
 
-  // Dynamic public shop URL
-  const [currentOrigin, setCurrentOrigin] = useState("");
+  // Dynamic public customer-facing shop URL
+  const [customerOrigin, setCustomerOrigin] = useState("https://neocloudbites.com");
   useEffect(() => {
     if (typeof window !== "undefined") {
-      setCurrentOrigin(window.location.origin);
+      setCustomerOrigin(getPortalOrigin("customer", window.location.host, window.location.protocol));
     }
   }, []);
 
   const sellerTrackingId = formData.trackingId || seller.trackingId || (seller.profile as any)?.trackingId || seller.id || "store";
-  const shopUrl = `${currentOrigin || "https://neocloud.app"}/shop/${sellerTrackingId}`;
+  const shopUrl = `${customerOrigin}/shop/${sellerTrackingId}`;
 
   // Dynamic UPI Payment URI
   const activeUpiId = (formData.upiId || seller.upiId || (seller.profile as any)?.upiId || "").trim();

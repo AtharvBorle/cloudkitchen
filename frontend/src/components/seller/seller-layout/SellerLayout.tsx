@@ -1,10 +1,12 @@
 "use client";
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronLeft } from "lucide-react";
+import { Check, ChevronLeft } from "lucide-react";
 import { SellerSidebar } from "../seller-sidebar";
 import { SellerNavbar } from "../seller-navbar";
 import { SellerStepper } from "../seller-stepper";
+import { DEFAULT_SELLER_STEPS } from "../seller-stepper/SellerStepper";
 import styles from "./SellerLayout.module.css";
 
 import { useSellerProfile, computeInitials, isGenericFallbackName } from "@/hooks/useSellerProfile";
@@ -49,6 +51,13 @@ export const SellerLayout: React.FC<SellerLayoutProps> = ({
 }) => {
   const router = useRouter();
   const seller = useSellerProfile();
+  const [host, setHost] = useState("");
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      setHost(window.location.host);
+    }
+  }, []);
 
   // Guard: if rejected seller attempts to access registration flow, redirect to verification status
   useEffect(() => {
@@ -133,27 +142,78 @@ export const SellerLayout: React.FC<SellerLayoutProps> = ({
             )}
 
 
-            {/* Mobile Dots Stepper (Mobile only) */}
+            {/* Mobile Labeled Stepper (Mobile only) */}
             {currentStep !== undefined && (
-              <div className={styles.mobileDotsStepper} aria-label={`Step ${currentStep} of ${totalSteps}`}>
+              <nav
+                className={styles.mobileStepper}
+                aria-label={`Onboarding progress: Step ${currentStep} of ${totalSteps}`}
+              >
                 {Array.from({ length: totalSteps }).map((_, index) => {
                   const stepNum = index + 1;
+                  const meta = DEFAULT_SELLER_STEPS.find((s) => s.id === stepNum);
+                  const stepLabel = meta?.label || `Step ${stepNum}`;
+                  const stepHref = meta ? sellerRoute(meta.href, host) : "#";
                   const isActive = stepNum === currentStep;
                   const isCompleted = stepNum < currentStep;
+
+                  const content = (
+                    <>
+                      <span
+                        className={`${styles.mobileStepCircle} ${
+                          isActive
+                            ? styles.mobileStepCircleActive
+                            : isCompleted
+                            ? styles.mobileStepCircleCompleted
+                            : styles.mobileStepCircleInactive
+                        }`}
+                      >
+                        {isCompleted ? (
+                          <Check size={12} strokeWidth={3} />
+                        ) : (
+                          stepNum
+                        )}
+                      </span>
+                      <span
+                        className={`${styles.mobileStepLabel} ${
+                          isActive
+                            ? styles.mobileStepLabelActive
+                            : isCompleted
+                            ? styles.mobileStepLabelCompleted
+                            : styles.mobileStepLabelInactive
+                        }`}
+                      >
+                        {stepLabel}
+                      </span>
+                    </>
+                  );
+
                   return (
-                    <span
-                      key={stepNum}
-                      className={
-                        isActive
-                          ? styles.dotActive
-                          : isCompleted
-                          ? styles.dotCompleted
-                          : styles.dotInactive
-                      }
-                    />
+                    <div key={stepNum} className={styles.mobileStepSlot}>
+                      {index > 0 && (
+                        <span
+                          className={`${styles.mobileStepConnector} ${
+                            stepNum <= currentStep ? styles.mobileStepConnectorActive : ""
+                          }`}
+                          aria-hidden="true"
+                        />
+                      )}
+                      {meta ? (
+                        <Link
+                          href={stepHref}
+                          className={styles.mobileStepLink}
+                          aria-current={isActive ? "step" : undefined}
+                        >
+                          {content}
+                        </Link>
+                      ) : (
+                        <div className={styles.mobileStepLink} aria-current={isActive ? "step" : undefined}>
+                          {content}
+                        </div>
+                      )}
+                    </div>
                   );
                 })}
-              </div>
+              </nav>
             )}
 
 

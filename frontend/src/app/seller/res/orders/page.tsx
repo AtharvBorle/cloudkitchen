@@ -159,6 +159,11 @@ function ResponsiveSellerOrdersContent() {
         deliveryPersonName: o.deliveryPerson?.name || null,
         riderName: o.deliveryPerson?.name || null,
         riderPhone: o.deliveryPerson?.phone || null,
+        deliveryAddress: o.deliveryAddress || null,
+        rawAmount: Number(o.totalAmount) || 0,
+        dateTimeText: o.createdAt
+          ? `${new Date(o.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}, ${timeAgoStr}`
+          : timeAgoStr,
       };
     });
   }, [orders]);
