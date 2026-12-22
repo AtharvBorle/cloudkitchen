@@ -535,6 +535,7 @@ export const getSellerNotifications = async (req: Request) => {
     const paged = filtered.slice(0, limit);
 
     return {
+        sellerId: sellerProfile.id,
         unreadCount,
         totalCount: activeNotifications.length,
         filteredCount: filtered.length,

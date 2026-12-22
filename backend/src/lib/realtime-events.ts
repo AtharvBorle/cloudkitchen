@@ -49,8 +49,6 @@ export function emitOrderCreated(order: any) {
   }
   // Notify delivery pool for unassigned orders
   realtimeEmitter.emit("delivery:available", payload);
-  // Broadcast to global seller channel if needed
-  realtimeEmitter.emit("seller:all", payload);
 }
 
 /**
@@ -78,7 +76,6 @@ export function emitOrderUpdated(order: any) {
     realtimeEmitter.emit(`delivery:${order.deliveryPersonId}`, payload);
   }
   realtimeEmitter.emit(`order:${order.id}`, payload);
-  realtimeEmitter.emit("seller:all", payload);
 }
 
 /**
@@ -106,7 +103,6 @@ export function emitOrderCancelled(order: any) {
     realtimeEmitter.emit(`delivery:${order.deliveryPersonId}`, payload);
   }
   realtimeEmitter.emit(`order:${order.id}`, payload);
-  realtimeEmitter.emit("seller:all", payload);
 }
 
 /**

@@ -41,6 +41,7 @@ interface StreamConnection {
   errorSubscribers: Set<(err: any) => void>;
   reconnectTimeout: NodeJS.Timeout | null;
   isConnected: boolean;
+  sellerId: string | null;
 }
 
 const connections = new Map<string, StreamConnection>();
@@ -55,6 +56,7 @@ function getOrCreateConnection(url: string): StreamConnection {
       errorSubscribers: new Set(),
       reconnectTimeout: null,
       isConnected: false,
+      sellerId: null,
     };
     connections.set(url, conn);
   }
@@ -84,6 +86,13 @@ function startConnection(url: string) {
         lastHandledTime = now;
 
         const payload: RealtimeOrderPayload = JSON.parse(dataStr);
+        // Defense-in-depth: on seller order streams, drop events belonging to any other kitchen
+        if (url.includes("/seller/orders/stream") && conn.sellerId) {
+          const eventSellerId = payload.sellerId || payload.order?.sellerId;
+          if (eventSellerId && String(eventSellerId) !== String(conn.sellerId)) {
+            return;
+          }
+        }
         // 1. Notify hook subscribers
         conn.subscribers.forEach((cb) => {
           try { cb(payload); } catch (e) { console.error("Subscriber error:", e); }
@@ -98,8 +107,17 @@ function startConnection(url: string) {
       }
     };
 
-    es.addEventListener("connected", () => {
+    es.addEventListener("connected", (e: Event) => {
       conn.isConnected = true;
+      try {
+        const msgEvent = e as MessageEvent;
+        if (msgEvent?.data) {
+          const info = JSON.parse(msgEvent.data);
+          if (info?.sellerId) {
+            conn.sellerId = String(info.sellerId);
+          }
+        }
+      } catch {}
       conn.connectedSubscribers.forEach((cb) => {
         try { cb(); } catch {}
       });

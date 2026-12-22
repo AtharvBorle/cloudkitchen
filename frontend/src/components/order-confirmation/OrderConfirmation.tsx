@@ -67,6 +67,14 @@ interface ConfirmedOrderData {
   discount: number;
   couponCode?: string;
   couponDiscountPercentage?: number;
+  issuedCoupons?: Array<{
+    code: string;
+    discount_type?: string;
+    discount_value?: number;
+    target_platform_slug?: string;
+    max_uses?: number | null;
+    expires_at?: string | null;
+  }>;
   deliveryFee: number;
   taxes: number;
   taxBreakdown?: any;
@@ -251,6 +259,7 @@ export default function OrderConfirmation({ orderIdProp }: OrderConfirmationProp
       discount: parsedTaxBreakdown ? parsedTaxBreakdown.productDiscount : computedDiscount,
       couponCode,
       couponDiscountPercentage,
+      issuedCoupons: Array.isArray(rawOrder.issuedCoupons) ? rawOrder.issuedCoupons : [],
       deliveryFee: parsedTaxBreakdown ? parsedTaxBreakdown.deliveryGross : 0,
       taxes: parsedTaxBreakdown ? (parsedTaxBreakdown.productGst + parsedTaxBreakdown.deliveryGst) : 0,
       taxBreakdown: parsedTaxBreakdown,
@@ -929,6 +938,81 @@ export default function OrderConfirmation({ orderIdProp }: OrderConfirmationProp
                 </div>
               </div>
             </section>
+
+            {/* Cross-Platform Reward Coupons Issued by NeoPace Engine */}
+            {Array.isArray(orderData.issuedCoupons) && orderData.issuedCoupons.length > 0 && (
+              <section
+                className={styles.card}
+                style={{
+                  background: "linear-gradient(135deg, #FFF7ED 0%, #FFEDD5 100%)",
+                  border: "1.5px solid #FDBA74",
+                }}
+              >
+                <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+                  <div>
+                    <h4 style={{ margin: 0, fontSize: "1rem", fontWeight: 800, color: "#9A3412" }}>
+                      🎁 You unlocked {orderData.issuedCoupons.length === 1 ? "a Reward Coupon!" : `${orderData.issuedCoupons.length} Reward Coupons!`}
+                    </h4>
+                    <p style={{ margin: "2px 0 0", fontSize: "0.8rem", color: "#C2410C" }}>
+                      Use these cross-platform offers on your next eligible order.
+                    </p>
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                    {orderData.issuedCoupons.map((cpn, idx) => (
+                      <div
+                        key={`${cpn.code}-${idx}`}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          gap: "10px",
+                          backgroundColor: "#FFFFFF",
+                          border: "1px dashed #EA580C",
+                          borderRadius: "10px",
+                          padding: "10px 12px",
+                          flexWrap: "wrap",
+                        }}
+                      >
+                        <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+                          <span style={{ fontSize: "0.95rem", fontWeight: 800, color: "#EA580C", letterSpacing: "0.04em" }}>
+                            {cpn.code}
+                          </span>
+                          <span style={{ fontSize: "0.75rem", color: "#475569" }}>
+                            {cpn.discount_type?.toUpperCase() === "PERCENTAGE"
+                              ? `${cpn.discount_value}% OFF`
+                              : cpn.discount_value
+                                ? `₹${cpn.discount_value} OFF`
+                                : "Special Offer"}
+                            {cpn.target_platform_slug ? ` on ${cpn.target_platform_slug}` : ""}
+                            {cpn.expires_at ? ` • Expires ${new Date(cpn.expires_at).toLocaleDateString("en-IN")}` : ""}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (typeof navigator !== "undefined" && navigator.clipboard) {
+                              navigator.clipboard.writeText(cpn.code).catch(() => {});
+                            }
+                          }}
+                          style={{
+                            padding: "6px 12px",
+                            borderRadius: "8px",
+                            border: "1px solid #EA580C",
+                            backgroundColor: "#FFF7ED",
+                            color: "#EA580C",
+                            fontSize: "0.75rem",
+                            fontWeight: 700,
+                            cursor: "pointer",
+                          }}
+                        >
+                          Copy Code
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </section>
+            )}
 
             {/* Delivery Details Card */}
             <section className={styles.card}>

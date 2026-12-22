@@ -1587,6 +1587,7 @@ const loadRazorpayScript = (): Promise<boolean> => {
           code: clean,
           sellerId: currentSellerId,
           subtotal: subtotal,
+          customerPhone: phoneNumber.trim() || undefined,
           items: checkoutItems.map((it) => ({
             id: it.id,
             foodItemId: it.foodItemId,
@@ -1789,6 +1790,8 @@ const loadRazorpayScript = (): Promise<boolean> => {
         setPendingTx(pendingData);
 
         const locationPayload = getActiveLocationPayload();
+        const activeCouponCode = isPromoApplied ? (appliedCoupon?.code || promoCode || null) : null;
+        const checkoutSessionId = `${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
         const initRes = await fetchApi("/api/user/orders/initiate-payment", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -1798,6 +1801,10 @@ const loadRazorpayScript = (): Promise<boolean> => {
             items: orderItems,
             deliveryAddress: fullDeliveryAddress,
             addressType: normalizedType,
+            appliedCouponId: activeCouponCode,
+            couponCode: activeCouponCode,
+            customerPhone: phoneNumber.trim() || undefined,
+            checkoutSessionId,
             ...locationPayload,
           }),
         });
@@ -1825,7 +1832,11 @@ const loadRazorpayScript = (): Promise<boolean> => {
         }
 
         const rzpData = initData.data || initData;
+        const xpReservationId: string | null = rzpData.xpReservationId || null;
         pendingData.razorpayOrderId = rzpData.razorpayOrderId;
+        if (xpReservationId) {
+          (pendingData as any).xpReservationId = xpReservationId;
+        }
         if (typeof window !== "undefined") {
           localStorage.setItem("pending_order_transaction", JSON.stringify(pendingData));
         }
@@ -1867,6 +1878,8 @@ const loadRazorpayScript = (): Promise<boolean> => {
                   customerPhone: phoneNumber,
                   paymentMethod: "ONLINE",
                   appliedCouponId: isPromoApplied && appliedCoupon ? appliedCoupon.id : (isPromoApplied ? promoCode : null),
+                  xpReservationId: xpReservationId || undefined,
+                  checkoutSessionId,
                   razorpay_payment_id: response.razorpay_payment_id,
                   razorpay_order_id: response.razorpay_order_id,
                   razorpay_signature: response.razorpay_signature,
@@ -1883,6 +1896,11 @@ const loadRazorpayScript = (): Promise<boolean> => {
               }
 
               const createdOrder = createData.data?.order || createData.order || createData.data;
+              const issuedCoupons = Array.isArray(createData.data?.issuedCoupons)
+                ? createData.data.issuedCoupons
+                : Array.isArray(createdOrder?.issuedCoupons)
+                  ? createdOrder.issuedCoupons
+                  : [];
               const finalOrderId = createdOrder?.id || ("NCR-" + Math.floor(100000 + Math.random() * 900000));
               setPlacedOrderNumber(finalOrderId);
 
@@ -1918,6 +1936,7 @@ const loadRazorpayScript = (): Promise<boolean> => {
                 deliveryFee: 0,
                 taxes: 0,
                 grandTotal,
+                issuedCoupons,
               };
 
               if (typeof window !== "undefined") {
@@ -1984,6 +2003,13 @@ const loadRazorpayScript = (): Promise<boolean> => {
           modal: {
             ondismiss: function () {
               setIsSubmitting(false);
+              if (xpReservationId) {
+                fetchApi("/api/user/orders/release-xp-coupon", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ reservationId: xpReservationId }),
+                }).catch(() => {});
+              }
               if (typeof window !== "undefined") {
                 localStorage.removeItem("pending_order_transaction");
               }
@@ -2003,6 +2029,13 @@ const loadRazorpayScript = (): Promise<boolean> => {
         const rzp = new (window as any).Razorpay(options);
         rzp.on("payment.failed", function (response: any) {
           setIsSubmitting(false);
+          if (xpReservationId) {
+            fetchApi("/api/user/orders/release-xp-coupon", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ reservationId: xpReservationId }),
+            }).catch(() => {});
+          }
           const failedTx: PendingOrderTransaction = {
             ...pendingData,
             status: "PAYMENT_FAILED",
@@ -2023,6 +2056,7 @@ const loadRazorpayScript = (): Promise<boolean> => {
       // FLOW 2: CASH ON DELIVERY (COD) or ZERO PAYMENT (100% OFF)
       // -------------------------------------------------------------
       const locationPayload = getActiveLocationPayload();
+      const codCheckoutSessionId = `${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
       const res = await fetchApi("/api/user/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -2035,6 +2069,7 @@ const loadRazorpayScript = (): Promise<boolean> => {
           customerPhone: phoneNumber,
           paymentMethod: grandTotal === 0 ? (paymentMethod === "UPI" ? "ONLINE" : "COD") : "COD",
           appliedCouponId: isPromoApplied && appliedCoupon ? appliedCoupon.id : (isPromoApplied ? promoCode : null),
+          checkoutSessionId: codCheckoutSessionId,
           ...locationPayload,
         }),
       });
@@ -2056,6 +2091,11 @@ const loadRazorpayScript = (): Promise<boolean> => {
       }
 
       const createdOrder = resData.data?.order || resData.order || resData.data;
+      const issuedCoupons = Array.isArray(resData.data?.issuedCoupons)
+        ? resData.data.issuedCoupons
+        : Array.isArray(createdOrder?.issuedCoupons)
+          ? createdOrder.issuedCoupons
+          : [];
       const finalOrderId = createdOrder?.id || resData.data?.id || resData.id || ("NCR-" + Math.floor(100000 + Math.random() * 900000));
 
       const isCodPayment = grandTotal > 0 || paymentMethod !== "UPI";
@@ -2097,6 +2137,7 @@ const loadRazorpayScript = (): Promise<boolean> => {
         deliveryFee: 0,
         taxes: 0,
         grandTotal,
+        issuedCoupons,
       };
 
       if (typeof window !== "undefined") {
