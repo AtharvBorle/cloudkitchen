@@ -478,20 +478,72 @@ export const ResponsiveCashHandover: React.FC<ResponsiveCashHandoverProps> = ({
               {filteredOrders.length === 0 ? (
                 <div style={{ padding: "16px 8px", textAlign: "center", color: "#64748B", fontSize: "0.85rem" }}>
                   {orders.length === 0
-                    ? "No pending cash orders for handover."
-                    : "No orders match the applied filters."}
+                    ? "No transactions recorded yet."
+                    : "No records match the applied filters."}
                 </div>
               ) : (
-                filteredOrders.map((order) => (
-                  <div key={order.id} className={styles.breakdownRow}>
-                    <span className={styles.orderText}>
-                      <strong className={styles.orderNum}>{order.orderNumber}</strong>
-                      <span className={styles.orderDot}>•</span>
-                      <span className={styles.orderCust}>{order.customerName}</span>
-                    </span>
-                    <span className={styles.orderAmount}>{order.amount}</span>
-                  </div>
-                ))
+                filteredOrders.map((order) => {
+                  const txType = String(order.type || "COD_COLLECTION").toUpperCase();
+                  const isSettlement = txType === "SETTLEMENT";
+                  const isAdjustment = txType === "ADJUSTMENT";
+                  const dateLabel = order.createdAt
+                    ? new Date(order.createdAt).toLocaleString("en-IN", {
+                        day: "numeric",
+                        month: "short",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })
+                    : "";
+                  const badgeBg = isSettlement ? "#ECFDF5" : isAdjustment ? "#FEF3C7" : "#EFF6FF";
+                  const badgeColor = isSettlement ? "#059669" : isAdjustment ? "#B45309" : "#2563EB";
+                  const badgeText = isSettlement ? "Settlement" : isAdjustment ? "Adjustment" : "Collection";
+                  const amtColor = isSettlement || (order.rawAmount !== undefined && order.rawAmount < 0)
+                    ? "#059669"
+                    : "#0F172A";
+
+                  return (
+                    <div key={order.id} className={styles.breakdownRow} style={{ alignItems: "flex-start", gap: "8px" }}>
+                      <div style={{ display: "flex", flexDirection: "column", gap: "3px", minWidth: 0, flex: 1 }}>
+                        <span className={styles.orderText} style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "5px" }}>
+                          <span
+                            style={{
+                              fontSize: "10px",
+                              fontWeight: 700,
+                              padding: "1px 6px",
+                              borderRadius: "999px",
+                              backgroundColor: badgeBg,
+                              color: badgeColor,
+                              flexShrink: 0,
+                            }}
+                          >
+                            {badgeText}
+                          </span>
+                          <strong className={styles.orderNum}>{order.orderNumber}</strong>
+                        </span>
+                        <span
+                          className={styles.orderCust}
+                          style={{
+                            fontSize: "12px",
+                            color: "#475569",
+                            whiteSpace: "normal",
+                            wordBreak: "break-word",
+                          }}
+                        >
+                          {order.customerName}
+                        </span>
+                        {dateLabel && (
+                          <span style={{ fontSize: "10.5px", color: "#94A3B8" }}>{dateLabel}</span>
+                        )}
+                      </div>
+                      <span
+                        className={styles.orderAmount}
+                        style={{ color: amtColor, flexShrink: 0, whiteSpace: "nowrap" }}
+                      >
+                        {order.amount}
+                      </span>
+                    </div>
+                  );
+                })
               )}
             </div>
           </section>
