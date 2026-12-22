@@ -63,11 +63,28 @@ export async function GET(req: NextRequest) {
 
     const sellerProfile = await db.sellerProfile.findUnique({
       where: { userId: user.id },
+      select: { id: true },
     });
 
-    const sellerId = sellerProfile?.id || user.id;
+    if (!sellerProfile) {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          message: "Seller profile not found. Please complete seller registration.",
+          error: "Seller profile not found. Please complete seller registration.",
+        }),
+        {
+          status: 404,
+          headers: {
+            "Content-Type": "application/json",
+            ...corsHeaders,
+          },
+        }
+      );
+    }
+
+    const sellerId = sellerProfile.id;
     const sellerChannel = `seller:${sellerId}`;
-    const userChannel = `seller:${user.id}`;
 
     let cleanup = () => {};
 
@@ -95,16 +112,16 @@ export async function GET(req: NextRequest) {
           })}\n\n`
         );
 
-        // 2. Real-time Event Listener
+        // 2. Real-time Event Listener (strictly isolated to this seller's kitchen)
         const handleOrderEvent = (payload: RealtimeOrderPayload) => {
+          const eventSellerId = payload?.sellerId || payload?.order?.sellerId;
+          if (!eventSellerId || String(eventSellerId) !== String(sellerId)) {
+            return;
+          }
           safeEnqueue(`event: order\ndata: ${JSON.stringify(payload)}\n\n`);
         };
 
         realtimeEmitter.on(sellerChannel, handleOrderEvent);
-        if (sellerChannel !== userChannel) {
-          realtimeEmitter.on(userChannel, handleOrderEvent);
-        }
-        realtimeEmitter.on("seller:all", handleOrderEvent);
 
         // 3. Keepalive every 4s to prevent proxy/idle timeouts
         const heartbeat = setInterval(() => {
@@ -116,10 +133,6 @@ export async function GET(req: NextRequest) {
           isClosed = true;
           clearInterval(heartbeat);
           realtimeEmitter.off(sellerChannel, handleOrderEvent);
-          if (sellerChannel !== userChannel) {
-            realtimeEmitter.off(userChannel, handleOrderEvent);
-          }
-          realtimeEmitter.off("seller:all", handleOrderEvent);
           try {
             controller.close();
           } catch {}
