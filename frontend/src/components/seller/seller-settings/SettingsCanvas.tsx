@@ -31,6 +31,7 @@ import SellerNotificationChannels, {
 } from "./notification-channels/SellerNotificationChannels";
 import {
   PasswordManagementCard,
+  SellerLegalPoliciesCard,
   SellerDeleteAccountCard,
 } from "./security-settings/SellerSecuritySettings";
 import { useSellerProfile, updateCachedProfile, computeInitials } from "@/hooks/useSellerProfile";
@@ -2541,7 +2542,10 @@ export const SettingsCanvas: React.FC<SettingsCanvasProps> = ({
                 </div>
               </div>
 
-              {/* 3. Danger Zone: Delete Kitchen Account */}
+              {/* 3. Legal Agreements & Policies */}
+              <SellerLegalPoliciesCard />
+
+              {/* 4. Danger Zone: Delete Kitchen Account */}
               <SellerDeleteAccountCard />
             </div>
           </div>

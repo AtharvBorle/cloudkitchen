@@ -19,6 +19,10 @@ export interface SellerCalendarModalProps {
   onClose: () => void;
   selectedDate: string; // "YYYY-MM-DD"
   onSelectDate: (dateStr: string) => void;
+  enableRange?: boolean;
+  fromDate?: string;
+  toDate?: string;
+  onSelectRange?: (fromStr: string, toStr: string) => void;
 }
 
 const MONTH_NAMES = [
@@ -51,31 +55,41 @@ export const SellerCalendarModal: React.FC<SellerCalendarModalProps> = ({
   onClose,
   selectedDate,
   onSelectDate,
+  enableRange = false,
+  fromDate,
+  toDate,
+  onSelectRange,
 }) => {
   const todayYMD = useMemo(() => formatDateToYMD(new Date()), []);
 
   const [viewDate, setViewDate] = useState<Date>(() => {
-    if (selectedDate && /^\d{4}-\d{2}-\d{2}$/.test(selectedDate)) {
-      const [y, m, d] = selectedDate.split("-").map(Number);
+    const anchor = fromDate || selectedDate;
+    if (anchor && /^\d{4}-\d{2}-\d{2}$/.test(anchor)) {
+      const [y, m, d] = anchor.split("-").map(Number);
       return new Date(y, m - 1, d);
     }
     return new Date();
   });
 
   const [directDateInput, setDirectDateInput] = useState(selectedDate || todayYMD);
+  const [rangeFromInput, setRangeFromInput] = useState(fromDate || selectedDate || todayYMD);
+  const [rangeToInput, setRangeToInput] = useState(toDate || selectedDate || todayYMD);
 
   useEffect(() => {
     if (isOpen) {
-      if (selectedDate && /^\d{4}-\d{2}-\d{2}$/.test(selectedDate)) {
-        const [y, m, d] = selectedDate.split("-").map(Number);
+      const anchor = fromDate || selectedDate;
+      if (anchor && /^\d{4}-\d{2}-\d{2}$/.test(anchor)) {
+        const [y, m, d] = anchor.split("-").map(Number);
         setViewDate(new Date(y, m - 1, d));
-        setDirectDateInput(selectedDate);
+        setDirectDateInput(selectedDate || anchor);
       } else {
         setViewDate(new Date());
         setDirectDateInput(todayYMD);
       }
+      setRangeFromInput(fromDate || selectedDate || todayYMD);
+      setRangeToInput(toDate || selectedDate || todayYMD);
     }
-  }, [isOpen, selectedDate, todayYMD]);
+  }, [isOpen, selectedDate, fromDate, toDate, todayYMD]);
 
   // Handle escape key
   useEffect(() => {
@@ -120,33 +134,52 @@ export const SellerCalendarModal: React.FC<SellerCalendarModalProps> = ({
   };
 
   // Quick Preset Handlers
+  const applyRangeAndClose = (f: string, t: string) => {
+    if (onSelectRange) {
+      onSelectRange(f, t);
+    } else {
+      onSelectDate(f);
+    }
+    onClose();
+  };
+
   const handlePresetClick = (daysAgo: number) => {
     const target = new Date();
     target.setDate(target.getDate() - daysAgo);
     const ymd = formatDateToYMD(target);
-    onSelectDate(ymd);
-    onClose();
+    applyRangeAndClose(ymd, ymd);
+  };
+
+  const handleRangePreset = (daysBack: number) => {
+    const end = new Date();
+    const start = new Date();
+    start.setDate(start.getDate() - daysBack);
+    applyRangeAndClose(formatDateToYMD(start), formatDateToYMD(end));
   };
 
   const handlePresetMonthAgo = () => {
     const target = new Date();
     target.setMonth(target.getMonth() - 1);
     const ymd = formatDateToYMD(target);
-    onSelectDate(ymd);
-    onClose();
+    applyRangeAndClose(ymd, ymd);
   };
 
   const handlePresetYearAgo = () => {
     const target = new Date();
     target.setFullYear(target.getFullYear() - 1);
     const ymd = formatDateToYMD(target);
-    onSelectDate(ymd);
-    onClose();
+    applyRangeAndClose(ymd, ymd);
   };
 
   // Direct Input Handler
   const handleDirectInputSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (enableRange && onSelectRange) {
+      if (rangeFromInput && rangeToInput) {
+        applyRangeAndClose(rangeFromInput, rangeToInput);
+      }
+      return;
+    }
     if (directDateInput && /^\d{4}-\d{2}-\d{2}$/.test(directDateInput)) {
       onSelectDate(directDateInput);
       onClose();
@@ -266,6 +299,24 @@ export const SellerCalendarModal: React.FC<SellerCalendarModalProps> = ({
               >
                 Yesterday
               </button>
+              {enableRange && onSelectRange && (
+                <>
+                  <button
+                    type="button"
+                    className={styles.presetBtn}
+                    onClick={() => handleRangePreset(6)}
+                  >
+                    Last 7 Days
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.presetBtn}
+                    onClick={() => handleRangePreset(29)}
+                  >
+                    Last 30 Days
+                  </button>
+                </>
+              )}
               <button
                 type="button"
                 className={styles.presetBtn}
@@ -297,19 +348,46 @@ export const SellerCalendarModal: React.FC<SellerCalendarModalProps> = ({
             </div>
           </div>
 
-          {/* Direct Date Search Input */}
-          <form onSubmit={handleDirectInputSubmit} className={styles.inputSearchRow}>
+          {/* Direct Date / Range Input */}
+          <form onSubmit={handleDirectInputSubmit} className={styles.inputSearchRow} style={{ flexWrap: "wrap" }}>
             <Search size={16} color="#EA580C" style={{ flexShrink: 0 }} />
-            <input
-              type="date"
-              className={styles.directDateInput}
-              value={directDateInput}
-              onChange={(e) => setDirectDateInput(e.target.value)}
-              aria-label="Select custom date"
-            />
-            <button type="submit" className={styles.applyInputBtn}>
-              View Date
-            </button>
+            {enableRange && onSelectRange ? (
+              <>
+                <input
+                  type="date"
+                  className={styles.directDateInput}
+                  value={rangeFromInput}
+                  max={rangeToInput || undefined}
+                  onChange={(e) => setRangeFromInput(e.target.value)}
+                  aria-label="From date"
+                />
+                <span style={{ fontSize: "12px", color: "#64748B", fontWeight: 600 }}>to</span>
+                <input
+                  type="date"
+                  className={styles.directDateInput}
+                  value={rangeToInput}
+                  min={rangeFromInput || undefined}
+                  onChange={(e) => setRangeToInput(e.target.value)}
+                  aria-label="To date"
+                />
+                <button type="submit" className={styles.applyInputBtn}>
+                  Apply Range
+                </button>
+              </>
+            ) : (
+              <>
+                <input
+                  type="date"
+                  className={styles.directDateInput}
+                  value={directDateInput}
+                  onChange={(e) => setDirectDateInput(e.target.value)}
+                  aria-label="Select custom date"
+                />
+                <button type="submit" className={styles.applyInputBtn}>
+                  View Date
+                </button>
+              </>
+            )}
           </form>
 
           {/* Month & Year Navigator */}

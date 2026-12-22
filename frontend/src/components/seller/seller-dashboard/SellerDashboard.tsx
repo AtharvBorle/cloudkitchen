@@ -105,56 +105,94 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
   const [now, setNow] = useState(Date.now());
 
   const todayYMD = useMemo(() => formatDateToYMD(new Date()), []);
-  const [selectedDate, setSelectedDate] = useState<string>(todayYMD);
+  const [fromDate, setFromDate] = useState<string>(todayYMD);
+  const [toDate, setToDate] = useState<string>(todayYMD);
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
-  const isViewingToday = selectedDate === todayYMD;
+  const activeRangeRef = React.useRef({ fromDate: todayYMD, toDate: todayYMD });
+  activeRangeRef.current = { fromDate, toDate };
+  const isRangeFilter = Boolean(fromDate && toDate && fromDate !== toDate);
+  const isViewingToday = fromDate === todayYMD && toDate === todayYMD;
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
 
-  const loadDashboardForDate = async (dateStr: string) => {
+  const loadDashboardForRange = async (fromStr: string, toStr: string) => {
     try {
-      const overviewUrl = dateStr ? `/api/seller/dashboard/overview?date=${encodeURIComponent(dateStr)}` : "/api/seller/dashboard/overview";
+      const f = fromStr || todayYMD;
+      const t = toStr || f;
+      const overviewUrl = f === t
+        ? `/api/seller/dashboard/overview?from=${encodeURIComponent(f)}&to=${encodeURIComponent(t)}`
+        : `/api/seller/dashboard/overview?from=${encodeURIComponent(f)}&to=${encodeURIComponent(t)}`;
       const res = await fetchApi(overviewUrl);
       if (res.ok) {
         const json = await res.json();
         setOverview(json.data || json);
       }
     } catch (err) {
-      console.error("Failed to load dashboard for date:", err);
+      console.error("Failed to load dashboard for date range:", err);
     }
   };
 
+  const applyDateRange = (rawFrom: string, rawTo: string) => {
+    let nextFrom = rawFrom || todayYMD;
+    let nextTo = rawTo || nextFrom;
+    if (nextFrom > nextTo) {
+      const tmp = nextFrom;
+      nextFrom = nextTo;
+      nextTo = tmp;
+    }
+    setFromDate(nextFrom);
+    setToDate(nextTo);
+    activeRangeRef.current = { fromDate: nextFrom, toDate: nextTo };
+    loadDashboardForRange(nextFrom, nextTo);
+  };
+
   const handleSelectDate = (dateStr: string) => {
-    setSelectedDate(dateStr);
-    loadDashboardForDate(dateStr);
+    applyDateRange(dateStr, dateStr);
+  };
+
+  const handleFromDateChange = (val: string) => {
+    if (!val) return;
+    const nextTo = toDate && val > toDate ? val : toDate || val;
+    applyDateRange(val, nextTo);
+  };
+
+  const handleToDateChange = (val: string) => {
+    if (!val) return;
+    const nextFrom = fromDate && val < fromDate ? val : fromDate || val;
+    applyDateRange(nextFrom, val);
   };
 
   const handleResetToToday = () => {
-    setSelectedDate(todayYMD);
-    loadDashboardForDate(todayYMD);
+    applyDateRange(todayYMD, todayYMD);
   };
 
-  const formattedSelectedDate = useMemo(() => {
-    if (!selectedDate || selectedDate === todayYMD) return "Today";
+  const formatShortYMD = (ymd: string) => {
+    if (!ymd) return "";
     try {
-      const [y, m, d] = selectedDate.split("-").map(Number);
+      const [y, m, d] = ymd.split("-").map(Number);
       return new Date(y, m - 1, d).toLocaleDateString("en-IN", {
         day: "numeric",
         month: "short",
         year: "numeric",
       });
     } catch {
-      return selectedDate;
+      return ymd;
     }
-  }, [selectedDate, todayYMD]);
+  };
+
+  const formattedSelectedDate = useMemo(() => {
+    if (isViewingToday) return "Today";
+    if (isRangeFilter) return `${formatShortYMD(fromDate)} – ${formatShortYMD(toDate)}`;
+    return formatShortYMD(fromDate);
+  }, [fromDate, toDate, isRangeFilter, isViewingToday]);
 
   const daysAgoText = useMemo(() => {
-    if (!selectedDate || selectedDate === todayYMD) return "";
+    if (isViewingToday || isRangeFilter) return "";
     try {
-      const [y, m, d] = selectedDate.split("-").map(Number);
+      const [y, m, d] = fromDate.split("-").map(Number);
       const target = new Date(y, m - 1, d);
       const nowObj = new Date();
       nowObj.setHours(0, 0, 0, 0);
@@ -169,7 +207,7 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
     } catch {
       return "";
     }
-  }, [selectedDate, todayYMD]);
+  }, [fromDate, isRangeFilter, isViewingToday]);
 
   const handleSearch = (query: string) => {
     setSearchQuery(query);
@@ -183,9 +221,9 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
     return orders.filter((o) => {
       if (!o.createdAt) return false;
       const orderYMD = formatDateToYMD(new Date(o.createdAt));
-      return orderYMD === selectedDate;
+      return orderYMD >= fromDate && orderYMD <= toDate;
     });
-  }, [orders, selectedDate, isViewingToday]);
+  }, [orders, fromDate, toDate, isViewingToday]);
 
   const displayedOrders = useMemo(() => {
     const list = dateFilteredOrders;
@@ -333,7 +371,7 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
   useRealtimeStream({
     url: "/api/seller/orders/stream",
     onConnected: () => {
-      loadDashboardForDate(selectedDate);
+      loadDashboardForRange(activeRangeRef.current.fromDate, activeRangeRef.current.toDate);
     },
     onOrder: (payload) => {
       if (payload.event === "ORDER_CREATED") {
@@ -367,7 +405,7 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
         }
       }
       // Instant reload of metrics & recent orders upon new order or status change
-      loadDashboardForDate(selectedDate);
+      loadDashboardForRange(activeRangeRef.current.fromDate, activeRangeRef.current.toDate);
 
       fetchApi("/api/seller/orders")
         .then((r) => r.ok && r.json())
@@ -646,20 +684,46 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
                 </div>
 
                 <div className={styles.headerControls}>
+                  <div className={styles.dateRangeBar} role="group" aria-label="Dashboard date range filter">
+                    <div className={styles.dateFieldGroup}>
+                      <label htmlFor="dashboard-from-date" className={styles.dateFieldLabel}>From</label>
+                      <input
+                        id="dashboard-from-date"
+                        type="date"
+                        value={fromDate}
+                        max={toDate || undefined}
+                        onChange={(e) => handleFromDateChange(e.target.value)}
+                        className={styles.dateRangeInput}
+                        aria-label="From Date"
+                      />
+                    </div>
+                    <span className={styles.dateRangeSep}>to</span>
+                    <div className={styles.dateFieldGroup}>
+                      <label htmlFor="dashboard-to-date" className={styles.dateFieldLabel}>To</label>
+                      <input
+                        id="dashboard-to-date"
+                        type="date"
+                        value={toDate}
+                        min={fromDate || undefined}
+                        onChange={(e) => handleToDateChange(e.target.value)}
+                        className={styles.dateRangeInput}
+                        aria-label="To Date"
+                      />
+                    </div>
+                  </div>
+
                   <button
                     type="button"
                     className={`${styles.calendarTriggerBtn} ${!isViewingToday ? styles.calendarTriggerBtnFiltered : ""}`}
                     onClick={() => setIsCalendarOpen(true)}
-                    aria-label="Filter operations by date"
+                    aria-label="Open calendar range presets"
+                    title="Open calendar & quick presets"
                   >
                     <span
                       className={`${styles.calendarTriggerDot} ${!isViewingToday ? styles.calendarTriggerDotFiltered : ""}`}
                     />
                     <Calendar size={16} color="#EA580C" />
-                    <span>
-                      {isViewingToday ? "Today" : formattedSelectedDate}
-                      {daysAgoText ? ` (${daysAgoText})` : ""}
-                    </span>
+                    <span>{isViewingToday ? "Presets" : formattedSelectedDate}</span>
                   </button>
 
                   {!isViewingToday && (
@@ -676,14 +740,23 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
                 </div>
               </div>
 
-              {/* Historical Date Active Banner */}
+              {/* Historical Date / Range Active Banner */}
               {!isViewingToday && (
                 <div className={styles.dateFilterBanner}>
                   <div className={styles.dateFilterLeft}>
                     <Calendar size={18} />
                     <span>
-                      Viewing historical operations for <strong>{formattedSelectedDate}</strong>
-                      {daysAgoText ? ` (${daysAgoText})` : ""}. Revenue, orders, and rider COD reflect this day.
+                      {isRangeFilter ? (
+                        <>
+                          Viewing operations from <strong>{formatShortYMD(fromDate)}</strong> to{" "}
+                          <strong>{formatShortYMD(toDate)}</strong>. Revenue, orders, and rider COD reflect this date range.
+                        </>
+                      ) : (
+                        <>
+                          Viewing historical operations for <strong>{formattedSelectedDate}</strong>
+                          {daysAgoText ? ` (${daysAgoText})` : ""}. Revenue, orders, and rider COD reflect this day.
+                        </>
+                      )}
                     </span>
                   </div>
                   <button
@@ -715,8 +788,8 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
                       : "₹0"}
                   </h2>
                   <div className={styles.cardFooter}>
-                    <span className={styles.badgeOrange}>{isViewingToday ? "Live" : "Archived"}</span>
-                    <span className={styles.footerMuted}>{isViewingToday ? "daily revenue" : "day revenue"}</span>
+                    <span className={styles.badgeOrange}>{isViewingToday ? "Live" : isRangeFilter ? "Range" : "Archived"}</span>
+                    <span className={styles.footerMuted}>{isViewingToday ? "daily revenue" : isRangeFilter ? "range revenue" : "day revenue"}</span>
                   </div>
                 </div>
 
@@ -738,7 +811,9 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
                     <span className={styles.footerMuted}>
                       {isViewingToday
                         ? `${overview?.activeOrdersCount !== undefined ? overview.activeOrdersCount : 0} active in kitchen`
-                        : "completed on day"}
+                        : isRangeFilter
+                          ? "completed in range"
+                          : "completed on day"}
                     </span>
                   </div>
                 </div>
@@ -800,7 +875,7 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
                       : "₹0"}
                   </h2>
                   <div className={styles.cardFooter}>
-                    <span className={styles.badgeOrange}>{isViewingToday ? "Rider COD" : "Day COD"}</span>
+                    <span className={styles.badgeOrange}>{isViewingToday ? "Rider COD" : isRangeFilter ? "Range COD" : "Day COD"}</span>
                     <span className={styles.footerMuted}>
                       {((overview?.codOutstanding !== undefined ? overview.codOutstanding : overview?.riderTotalCodOutstanding) || 0) > 0
                         ? `₹${((overview?.codOutstanding !== undefined ? overview.codOutstanding : overview?.riderTotalCodOutstanding) || 0).toLocaleString("en-IN")} rider cash`
@@ -1033,8 +1108,12 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
       <SellerCalendarModal
         isOpen={isCalendarOpen}
         onClose={() => setIsCalendarOpen(false)}
-        selectedDate={selectedDate}
+        selectedDate={fromDate}
         onSelectDate={handleSelectDate}
+        enableRange={true}
+        fromDate={fromDate}
+        toDate={toDate}
+        onSelectRange={applyDateRange}
       />
     </div>
   );
