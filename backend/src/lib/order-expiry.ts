@@ -38,6 +38,8 @@ export const revertCouponUsageFloorZero = async (
     if (!appliedCouponId) return;
     const cleanKey = String(appliedCouponId).trim();
     if (!cleanKey) return;
+    // Cross-platform XP-* coupons live in NeoPace engine, not local db.coupon
+    if (cleanKey.toUpperCase().startsWith("XP-")) return;
 
     const coupon = await txOrDb.coupon.findFirst({
         where: {

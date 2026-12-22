@@ -13,6 +13,20 @@ import { enrichOrderWithEta, getOrInitOrderTimer, OrderTimerData } from "@/lib/o
 import { sendOrderPlacedNotification, sendOrderStatusNotification, sendRefundInitiatedEmail } from "@/lib/emailService";
 import { sendCouponExpiryReport } from "@/lib/subscriptionNotificationService";
 import { calculateOrderTax } from "@/lib/tax-calculator";
+import {
+    commitXpCoupon,
+    emitAndSaveOrderPurchaseEvent,
+    isCrossPlatformCouponCode,
+    mergeNeoPaceMetaIntoTaxBreakdown,
+    NeoPaceApiError,
+    normalizeMobile,
+    parseNeoPaceOrderMeta,
+    releaseXpCoupon,
+    reserveXpCoupon,
+    resolveFoodItemCategoryName,
+    toMinorUnits,
+    validateXpCoupon,
+} from "@/lib/neopace-coupon-client";
 
 export const validateDeliveryCoverage = async ({
     sellerProfile,
@@ -174,7 +188,21 @@ export const initiateOrderPayment = async (req: Request) => {
         throw new ApiError("Access denied. Customer account required to place orders.", 403);
     }
 
-    const { totalAmount, sellerId, items, addressId, deliveryAddress, latitude, longitude, pincode } = await req.json();
+    const {
+        totalAmount,
+        sellerId,
+        items,
+        addressId,
+        deliveryAddress,
+        latitude,
+        longitude,
+        pincode,
+        appliedCouponId,
+        couponCode,
+        customerPhone,
+        hasNativeDiscount = false,
+        checkoutSessionId,
+    } = await req.json();
     if (!totalAmount || Number(totalAmount) <= 0) {
         throw new ApiError("Invalid total amount", 400);
     }
@@ -251,6 +279,75 @@ export const initiateOrderPayment = async (req: Request) => {
         throw new ApiError("Payment gateway configuration missing", 500);
     }
 
+    // PART 4.2 — If an XP-* cross-platform coupon is applied, reserve lock BEFORE creating Razorpay order.
+    const pendingXpCode = String(couponCode || appliedCouponId || "").trim().toUpperCase();
+    let xpReservationId: string | null = null;
+    let xpDiscountAmount = 0;
+
+    if (isCrossPlatformCouponCode(pendingXpCode)) {
+        const dbUser = await db.user.findUnique({ where: { id: session.user.id }, select: { phone: true } }).catch(() => null);
+        const canonicalUserId = normalizeMobile(customerPhone || dbUser?.phone);
+        if (!canonicalUserId || canonicalUserId.length < 10) {
+            throw new ApiError("A valid 10-digit mobile number is required to redeem a cross-platform coupon.", 400);
+        }
+
+        const rawItems: any[] = Array.isArray(items) ? items : [];
+        const foodIds = Array.from(
+            new Set(
+                rawItems
+                    .map((it) => {
+                        const raw = String(it.foodItemId || it.id || "");
+                        return raw.includes("_") ? raw.split("_")[0] : raw;
+                    })
+                    .filter(Boolean)
+            )
+        );
+        const dbFoods = foodIds.length
+            ? await db.foodItem.findMany({
+                  where: { id: { in: foodIds } },
+                  include: {
+                      foodCategory: { select: { name: true } },
+                      category: { select: { name: true } },
+                  },
+              })
+            : [];
+        const foodMap = new Map<string, any>();
+        dbFoods.forEach((f) => foodMap.set(f.id, f));
+
+        const cartItems = rawItems.map((it) => {
+            const rawId = String(it.foodItemId || it.id || "");
+            const baseId = rawId.includes("_") ? rawId.split("_")[0] : rawId;
+            const dbItem = foodMap.get(baseId);
+            const qty = Math.max(1, Math.floor(Number(it.quantity || it.qty || 1)));
+            const unitPrice = Number(dbItem?.price ?? it.price ?? 0);
+            return {
+                external_item_id: baseId || rawId || "unknown",
+                category: dbItem ? resolveFoodItemCategoryName(dbItem) : resolveFoodItemCategoryName(it),
+                unit_price_minor: toMinorUnits(unitPrice),
+                quantity: qty,
+            };
+        });
+
+        const sessionKey = String(checkoutSessionId || `${session.user.id}_${Date.now()}`);
+        try {
+            const resv = await reserveXpCoupon({
+                code: pendingXpCode,
+                canonical_user_id: canonicalUserId,
+                has_native_discount: Boolean(hasNativeDiscount),
+                cart_items: cartItems,
+                external_order_id: `pending_${sessionKey}`,
+                idempotency_key: `neocloudbites_res_${sessionKey}`,
+            });
+            xpReservationId = resv.reservationId;
+            xpDiscountAmount = Math.round((resv.discountAmountMinor / 100) * 100) / 100;
+        } catch (err: any) {
+            if (err instanceof NeoPaceApiError) {
+                throw new ApiError(err.message, err.statusCode >= 400 && err.statusCode < 600 ? err.statusCode : 400);
+            }
+            throw new ApiError(err?.message || "Failed to reserve cross-platform coupon.", 400);
+        }
+    }
+
     const razorpay = new Razorpay({ key_id, key_secret });
 
     try {
@@ -260,7 +357,8 @@ export const initiateOrderPayment = async (req: Request) => {
             receipt: `rcpt_${Date.now().toString().slice(-10)}`,
             notes: {
                 userId: session.user.id,
-                sellerId: sellerId || ""
+                sellerId: sellerId || "",
+                ...(xpReservationId ? { xpReservationId, xpCouponCode: pendingXpCode } : {}),
             }
         });
 
@@ -268,9 +366,13 @@ export const initiateOrderPayment = async (req: Request) => {
             razorpayOrderId: rzpOrder.id,
             amount: rzpOrder.amount,
             currency: rzpOrder.currency,
-            keyId: key_id
+            keyId: key_id,
+            ...(xpReservationId ? { xpReservationId, xpDiscountAmount, xpCouponCode: pendingXpCode } : {}),
         };
     } catch (error: any) {
+        if (xpReservationId) {
+            releaseXpCoupon(xpReservationId).catch(() => {});
+        }
         console.error("Razorpay order creation error:", error);
         throw new ApiError("Failed to initiate online payment: " + (error?.message || ""), 500);
     }
@@ -300,7 +402,10 @@ export const createOrder = async (req: Request) => {
         pincode,
         razorpay_payment_id,
         razorpay_order_id,
-        razorpay_signature
+        razorpay_signature,
+        xpReservationId: incomingXpReservationId,
+        checkoutSessionId: incomingCheckoutSessionId,
+        hasNativeDiscount: incomingHasNativeDiscount = false,
     } = await req.json();
 
     if (!sellerId || !items || !Array.isArray(items) || items.length === 0 || totalAmount === undefined) {
@@ -426,10 +531,93 @@ export const createOrder = async (req: Request) => {
         throw new ApiError("This store is currently not accepting orders (No active subscription).", 400);
     }
 
-    // --- Coupon Validation Logic ---
+    // --- Coupon Validation Logic (XP-* routed to NeoPace, native coupons 100% unchanged) ---
     let validatedCoupon: any = null;
     let effectiveCouponDiscount = 0;
-    if (appliedCouponId) {
+    const isXpCouponOrder = isCrossPlatformCouponCode(appliedCouponId);
+    const normalizedXpCode = isXpCouponOrder ? String(appliedCouponId).trim().toUpperCase() : "";
+    let activeXpReservationId: string | null = incomingXpReservationId ? String(incomingXpReservationId).trim() : null;
+    let xpDiscountMinor = 0;
+
+    if (isXpCouponOrder) {
+        const canonicalUserId = normalizeMobile(
+            (customerPhone && customerPhone !== "N/A" ? customerPhone : null) || dbUser.phone
+        );
+        if (!canonicalUserId || canonicalUserId.length < 10) {
+            throw new ApiError("A valid 10-digit mobile number is required to apply this cross-platform coupon.", 400);
+        }
+
+        const xpFoodIds = Array.from(
+            new Set(
+                items
+                    .map((it: any) => {
+                        const raw = String(it.foodItemId || it.id || "");
+                        return raw.includes("_") ? raw.split("_")[0] : raw;
+                    })
+                    .filter(Boolean)
+            )
+        ) as string[];
+        const xpDbFoods = xpFoodIds.length
+            ? await db.foodItem.findMany({
+                  where: { id: { in: xpFoodIds } },
+                  include: {
+                      foodCategory: { select: { name: true } },
+                      category: { select: { name: true } },
+                  },
+              })
+            : [];
+        const xpFoodMap = new Map<string, any>();
+        xpDbFoods.forEach((f) => xpFoodMap.set(f.id, f));
+
+        const xpCartItems = items.map((it: any) => {
+            const rawId = String(it.foodItemId || it.id || "");
+            const baseId = rawId.includes("_") ? rawId.split("_")[0] : rawId;
+            const dbItem = xpFoodMap.get(baseId);
+            const qty = Math.max(1, Math.floor(Number(it.quantity || it.qty || 1)));
+            const unitPrice = Number(dbItem?.price ?? it.price ?? 0);
+            return {
+                external_item_id: baseId || rawId || "unknown",
+                category: dbItem ? resolveFoodItemCategoryName(dbItem) : resolveFoodItemCategoryName(it),
+                unit_price_minor: toMinorUnits(unitPrice),
+                quantity: qty,
+            };
+        });
+
+        try {
+            if (!activeXpReservationId) {
+                // COD / 100%-off flow without prior initiateOrderPayment reservation
+                const sessionKey = String(incomingCheckoutSessionId || `${session.user.id}_${Date.now()}`);
+                const resv = await reserveXpCoupon({
+                    code: normalizedXpCode,
+                    canonical_user_id: canonicalUserId,
+                    has_native_discount: Boolean(incomingHasNativeDiscount),
+                    cart_items: xpCartItems,
+                    external_order_id: `pending_${sessionKey}`,
+                    idempotency_key: `neocloudbites_res_${sessionKey}`,
+                });
+                activeXpReservationId = resv.reservationId;
+                xpDiscountMinor = resv.discountAmountMinor;
+            } else {
+                // Online flow already holds a reservation lock; compute authoritative discount
+                const valRes = await validateXpCoupon({
+                    code: normalizedXpCode,
+                    canonical_user_id: canonicalUserId,
+                    has_native_discount: Boolean(incomingHasNativeDiscount),
+                    cart_items: xpCartItems,
+                });
+                xpDiscountMinor = valRes.discountAmountMinor;
+            }
+            effectiveCouponDiscount = Math.round((xpDiscountMinor / 100) * 100) / 100;
+        } catch (err: any) {
+            if (activeXpReservationId && !incomingXpReservationId) {
+                releaseXpCoupon(activeXpReservationId).catch(() => {});
+            }
+            if (err instanceof NeoPaceApiError) {
+                throw new ApiError(err.message, err.statusCode >= 400 && err.statusCode < 600 ? err.statusCode : 400);
+            }
+            throw new ApiError(err?.message || "Failed to apply cross-platform coupon.", 400);
+        }
+    } else if (appliedCouponId) {
         validatedCoupon = await db.coupon.findFirst({
             where: {
                 OR: [
@@ -842,8 +1030,19 @@ export const createOrder = async (req: Request) => {
     const finalStoredTotal = !isOnlinePayment ? taxCalculation.grandTotal : Number(totalAmount);
 
     const shortOrderId = crypto.randomBytes(4).toString("hex");
+    const serializedTaxBreakdown = isXpCouponOrder
+        ? mergeNeoPaceMetaIntoTaxBreakdown(JSON.stringify(taxCalculation), {
+              isCrossPlatform: true,
+              xpCouponCode: normalizedXpCode,
+              xpDiscountAmount: effectiveCouponDiscount,
+              xpDiscountAmountMinor: xpDiscountMinor,
+              xpReservationId: activeXpReservationId,
+          })
+        : JSON.stringify(taxCalculation);
 
-    const order = await db.$transaction(async (tx) => {
+    let order: any;
+    try {
+        order = await db.$transaction(async (tx) => {
         // A. Deduct food items stock
         for (const update of itemUpdates) {
             await tx.foodItem.update({
@@ -925,19 +1124,21 @@ export const createOrder = async (req: Request) => {
                 paymentMethod: isOnlinePayment ? "ONLINE" : "COD",
                 totalAmount: finalStoredTotal,
                 isPaid: isOnlinePayment || Number(finalStoredTotal) === 0,
-                appliedCouponId: validatedCoupon ? validatedCoupon.id : (appliedCouponId || null),
+                appliedCouponId: isXpCouponOrder
+                    ? normalizedXpCode
+                    : (validatedCoupon ? validatedCoupon.id : (appliedCouponId || null)),
                 razorpayOrderId: isOnlinePayment ? razorpay_order_id : null,
                 razorpayPaymentId: isOnlinePayment ? razorpay_payment_id : null,
                 taxMode: sellerTaxMode,
                 productTaxRate: productTaxRate,
                 deliveryTaxRate: deliveryTaxRate,
                 deliveryCharge: taxCalculation.deliveryGross,
-                taxBreakdown: JSON.stringify(taxCalculation),
+                taxBreakdown: serializedTaxBreakdown,
             }
         });
 
-        // D. Update coupon usage if applicable
-        const couponRecordId = validatedCoupon ? validatedCoupon.id : appliedCouponId;
+        // D. Update native coupon usage if applicable (never touch local db.coupon for XP-* codes)
+        const couponRecordId = isXpCouponOrder ? null : (validatedCoupon ? validatedCoupon.id : appliedCouponId);
         if (couponRecordId) {
             const baseCount = validatedCoupon ? Number(validatedCoupon.currentUsersCount) || 0 : 0;
             await tx.coupon.update({
@@ -949,7 +1150,29 @@ export const createOrder = async (req: Request) => {
         }
 
         return createdOrder;
-    });
+        });
+    } catch (txError) {
+        if (activeXpReservationId) {
+            releaseXpCoupon(activeXpReservationId).catch(() => {});
+        }
+        throw txError;
+    }
+
+    // PART 4.3a — Commit XP-* coupon reservation after order is persisted successfully
+    if (isXpCouponOrder && activeXpReservationId) {
+        commitXpCoupon(activeXpReservationId, order.id).catch((err) => {
+            console.error("[NeoPace] Background coupon commit error:", err);
+        });
+    }
+
+    // PART 3 — Emit order.completed event when order is already paid (ONLINE or 100%-off)
+    let issuedCoupons: any[] = [];
+    if (order.isPaid) {
+        issuedCoupons = await emitAndSaveOrderPurchaseEvent(order.id).catch((err) => {
+            console.error("[NeoPace] Background order.completed event error:", err);
+            return [];
+        });
+    }
 
     // Initialize and persist order ETA timer anchored to createdAt
     let initialTimer: OrderTimerData | null = null;
@@ -1003,7 +1226,11 @@ export const createOrder = async (req: Request) => {
     const enrichedOrder = await enrichOrderWithEta(order);
 
     return {
-        order: enrichedOrder
+        order: {
+            ...enrichedOrder,
+            ...(issuedCoupons.length > 0 ? { issuedCoupons } : {}),
+        },
+        issuedCoupons,
     };
 };
 
@@ -1284,7 +1511,20 @@ export const verifyOrderPayment = async (req: Request) => {
         console.error("Realtime event emission error:", e);
     }
 
-    return { order: updatedOrder };
+    // PART 4.3a + PART 3 — Commit XP reservation (if any) and emit order.completed event
+    const npMeta = parseNeoPaceOrderMeta(updatedOrder.taxBreakdown);
+    if (npMeta.xpReservationId) {
+        commitXpCoupon(npMeta.xpReservationId, orderId).catch(() => {});
+    }
+    const issuedCoupons = await emitAndSaveOrderPurchaseEvent(orderId).catch(() => []);
+
+    return {
+        order: {
+            ...updatedOrder,
+            ...(issuedCoupons.length > 0 ? { issuedCoupons } : {}),
+        },
+        issuedCoupons,
+    };
 };
 
 export const getOrderDetails = async (id: string, allowGuest: boolean = true) => {
@@ -1368,15 +1608,25 @@ export const getOrderDetails = async (id: string, allowGuest: boolean = true) =>
     }
 
     let appliedCoupon = null;
+    const npOrderMeta = parseNeoPaceOrderMeta(order.taxBreakdown);
     if (order.appliedCouponId) {
-        appliedCoupon = await db.coupon.findUnique({
-            where: { id: order.appliedCouponId },
-            select: {
-                code: true,
-                discountPercentage: true,
-                discountAmount: true
-            }
-        });
+        if (isCrossPlatformCouponCode(order.appliedCouponId)) {
+            appliedCoupon = {
+                code: order.appliedCouponId.toUpperCase(),
+                discountPercentage: 0,
+                discountAmount: npOrderMeta.xpDiscountAmount || 0,
+                isCrossPlatform: true,
+            };
+        } else {
+            appliedCoupon = await db.coupon.findUnique({
+                where: { id: order.appliedCouponId },
+                select: {
+                    code: true,
+                    discountPercentage: true,
+                    discountAmount: true
+                }
+            });
+        }
     }
 
     const enriched = await enrichOrderWithEta(order);
@@ -1398,7 +1648,8 @@ export const getOrderDetails = async (id: string, allowGuest: boolean = true) =>
     return {
         ...enriched,
         addressType: finalAddressType,
-        appliedCoupon
+        appliedCoupon,
+        issuedCoupons: Array.isArray(npOrderMeta.issuedCoupons) ? npOrderMeta.issuedCoupons : [],
     };
 };
 
