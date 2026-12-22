@@ -1272,7 +1272,7 @@ export const SellerSupport: React.FC<SellerSupportProps> = ({
               </button>
             </div>
 
-            <form onSubmit={handleCreateTicket}>
+            <form onSubmit={handleCreateTicket} className={styles.modalForm}>
               <div className={styles.modalBody}>
                 <div className={styles.formGroup}>
                   <label className={styles.formLabel}>

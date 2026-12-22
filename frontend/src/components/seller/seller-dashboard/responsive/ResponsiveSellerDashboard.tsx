@@ -18,6 +18,7 @@ import {
 import ResponsiveNavMenu from "../../nav/ResponsiveNavMenu";
 import { fetchApi } from "@/lib/fetch-api";
 import SellerReadinessChecklist from "../../readiness/SellerReadinessChecklist";
+import PaginationControls from "@/components/seller/common/PaginationControls";
 import styles from "./ResponsiveSellerDashboard.module.css";
 
 import { useSellerProfile, isGenericFallbackName } from "@/hooks/useSellerProfile";
@@ -53,6 +54,10 @@ export interface ResponsiveSellerDashboardProps {
   onOrderClick?: (order: ResponsiveOrderSummary) => void;
   onSyncDevices?: () => void;
   selectedDate?: string;
+  fromDate?: string;
+  toDate?: string;
+  onFromDateChange?: (val: string) => void;
+  onToDateChange?: (val: string) => void;
   onOpenCalendar?: () => void;
   onResetToday?: () => void;
 }
@@ -75,9 +80,19 @@ export const ResponsiveSellerDashboard: React.FC<ResponsiveSellerDashboardProps>
   onOrderClick,
   onSyncDevices,
   selectedDate,
+  fromDate,
+  toDate,
+  onFromDateChange,
+  onToDateChange,
   onOpenCalendar,
   onResetToday,
 }) => {
+  const todayLocalYMD = new Date().toLocaleDateString("en-CA");
+  const effectiveFrom = fromDate || selectedDate || todayLocalYMD;
+  const effectiveTo = toDate || fromDate || selectedDate || todayLocalYMD;
+  const isRangeActive = effectiveFrom !== effectiveTo;
+  const isFiltered = effectiveFrom !== todayLocalYMD || effectiveTo !== todayLocalYMD;
+  const activePeriodLabel = isRangeActive ? `${effectiveFrom} – ${effectiveTo}` : effectiveFrom;
   const router = useRouter();
   const seller = useSellerProfile();
   const { isRoomEnabled } = useRoomModule();
@@ -150,6 +165,8 @@ export const ResponsiveSellerDashboard: React.FC<ResponsiveSellerDashboardProps>
   };
 
   const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number | "All">(5);
 
   const [statusData, setStatusData] = useState<any>(null);
 
@@ -178,6 +195,29 @@ export const ResponsiveSellerDashboard: React.FC<ResponsiveSellerDashboardProps>
         (order.status || "").toLowerCase().includes(q)
     );
   }, [recentOrders, searchQuery]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, effectiveFrom, effectiveTo]);
+
+  const totalOrderPages = useMemo(() => {
+    if (pageSize === "All") return 1;
+    const size = Number(pageSize) || 5;
+    return Math.max(1, Math.ceil(displayedRecentOrders.length / size));
+  }, [displayedRecentOrders.length, pageSize]);
+
+  useEffect(() => {
+    if (currentPage > totalOrderPages) {
+      setCurrentPage(totalOrderPages);
+    }
+  }, [currentPage, totalOrderPages]);
+
+  const paginatedRecentOrders = useMemo(() => {
+    if (pageSize === "All") return displayedRecentOrders;
+    const size = Number(pageSize) || 5;
+    const start = (currentPage - 1) * size;
+    return displayedRecentOrders.slice(start, start + size);
+  }, [displayedRecentOrders, currentPage, pageSize]);
 
   return (
     <div className={styles.screenWrapper}>
@@ -250,9 +290,11 @@ export const ResponsiveSellerDashboard: React.FC<ResponsiveSellerDashboardProps>
               <div>
                 <h2 className={styles.greetingTitle}>{effectiveOwnerName ? `Hi, ${effectiveOwnerName}` : "Dashboard"}</h2>
                 <p className={styles.greetingSubtitle}>
-                  {!selectedDate || selectedDate === new Date().toLocaleDateString("en-CA")
+                  {!isFiltered
                     ? greetingSubtitle
-                    : `Business operations summary for ${selectedDate}`}
+                    : isRangeActive
+                      ? `Business operations from ${effectiveFrom} to ${effectiveTo}`
+                      : `Business operations summary for ${effectiveFrom}`}
                 </p>
               </div>
               {onOpenCalendar && (
@@ -263,9 +305,9 @@ export const ResponsiveSellerDashboard: React.FC<ResponsiveSellerDashboardProps>
                     display: "inline-flex",
                     alignItems: "center",
                     gap: "6px",
-                    backgroundColor: !selectedDate || selectedDate === new Date().toLocaleDateString("en-CA") ? "#FFFFFF" : "#FFF7ED",
-                    border: `1.5px solid ${!selectedDate || selectedDate === new Date().toLocaleDateString("en-CA") ? "#FED7AA" : "#EA580C"}`,
-                    color: !selectedDate || selectedDate === new Date().toLocaleDateString("en-CA") ? "#0F172A" : "#EA580C",
+                    backgroundColor: !isFiltered ? "#FFFFFF" : "#FFF7ED",
+                    border: `1.5px solid ${!isFiltered ? "#FED7AA" : "#EA580C"}`,
+                    color: !isFiltered ? "#0F172A" : "#EA580C",
                     padding: "7px 12px",
                     borderRadius: "10px",
                     fontSize: "12px",
@@ -277,16 +319,74 @@ export const ResponsiveSellerDashboard: React.FC<ResponsiveSellerDashboardProps>
                   aria-label="Pick date filter"
                 >
                   <Calendar size={14} color="#EA580C" />
-                  <span>
-                    {!selectedDate || selectedDate === new Date().toLocaleDateString("en-CA")
-                      ? "Calendar"
-                      : selectedDate}
-                  </span>
+                  <span>{!isFiltered ? "Presets" : isRangeActive ? "Range" : effectiveFrom}</span>
                 </button>
               )}
             </div>
 
-            {Boolean(selectedDate && selectedDate !== new Date().toLocaleDateString("en-CA")) && onResetToday && (
+            {onFromDateChange && onToDateChange && (
+              <div
+                style={{
+                  marginTop: "10px",
+                  display: "grid",
+                  gridTemplateColumns: "1fr 1fr",
+                  gap: "8px",
+                  backgroundColor: "#FFFFFF",
+                  border: "1px solid #E2E8F0",
+                  borderRadius: "12px",
+                  padding: "8px 10px",
+                }}
+              >
+                <div style={{ display: "flex", flexDirection: "column", gap: "3px", minWidth: 0 }}>
+                  <label htmlFor="res-dash-from" style={{ fontSize: "10px", fontWeight: 700, color: "#64748B", textTransform: "uppercase" }}>
+                    From Date
+                  </label>
+                  <input
+                    id="res-dash-from"
+                    type="date"
+                    value={effectiveFrom}
+                    max={effectiveTo || undefined}
+                    onChange={(e) => onFromDateChange(e.target.value)}
+                    style={{
+                      width: "100%",
+                      border: "1px solid #CBD5E1",
+                      borderRadius: "8px",
+                      padding: "6px 8px",
+                      fontSize: "12px",
+                      fontWeight: 600,
+                      color: "#0F172A",
+                      backgroundColor: "#F8FAFC",
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: "3px", minWidth: 0 }}>
+                  <label htmlFor="res-dash-to" style={{ fontSize: "10px", fontWeight: 700, color: "#64748B", textTransform: "uppercase" }}>
+                    To Date
+                  </label>
+                  <input
+                    id="res-dash-to"
+                    type="date"
+                    value={effectiveTo}
+                    min={effectiveFrom || undefined}
+                    onChange={(e) => onToDateChange(e.target.value)}
+                    style={{
+                      width: "100%",
+                      border: "1px solid #CBD5E1",
+                      borderRadius: "8px",
+                      padding: "6px 8px",
+                      fontSize: "12px",
+                      fontWeight: 600,
+                      color: "#0F172A",
+                      backgroundColor: "#F8FAFC",
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+              </div>
+            )}
+
+            {isFiltered && onResetToday && (
               <div
                 style={{
                   marginTop: "10px",
@@ -301,7 +401,7 @@ export const ResponsiveSellerDashboard: React.FC<ResponsiveSellerDashboardProps>
                   color: "#9A3412",
                 }}
               >
-                <span>📅 Date: <strong>{selectedDate}</strong></span>
+                <span>📅 {isRangeActive ? "Range" : "Date"}: <strong>{activePeriodLabel}</strong></span>
                 <button
                   type="button"
                   onClick={onResetToday}
@@ -333,9 +433,9 @@ export const ResponsiveSellerDashboard: React.FC<ResponsiveSellerDashboardProps>
                 {metrics.todayRevenue ?? DEFAULT_METRICS.todayRevenue}
               </h3>
               <p className={styles.metricLabel}>
-                {!selectedDate || selectedDate === new Date().toLocaleDateString("en-CA")
+                {!isFiltered
                   ? "Today's Revenue"
-                  : `Revenue (${selectedDate})`}
+                  : `Revenue (${activePeriodLabel})`}
               </p>
             </div>
 
@@ -348,9 +448,9 @@ export const ResponsiveSellerDashboard: React.FC<ResponsiveSellerDashboardProps>
                 {metrics.ordersToday ?? DEFAULT_METRICS.ordersToday}
               </h3>
               <p className={styles.metricLabel}>
-                {!selectedDate || selectedDate === new Date().toLocaleDateString("en-CA")
+                {!isFiltered
                   ? "Completed Orders Today"
-                  : `Completed Orders (${selectedDate})`}
+                  : `Completed Orders (${activePeriodLabel})`}
               </p>
             </div>
 
@@ -386,9 +486,9 @@ export const ResponsiveSellerDashboard: React.FC<ResponsiveSellerDashboardProps>
                 {metrics.codOutstanding ?? DEFAULT_METRICS.codOutstanding}
               </h3>
               <p className={styles.metricLabel}>
-                {!selectedDate || selectedDate === new Date().toLocaleDateString("en-CA")
+                {!isFiltered
                   ? "COD Outstanding"
-                  : `COD (${selectedDate})`}
+                  : `COD (${activePeriodLabel})`}
               </p>
             </div>
           </section>
@@ -504,7 +604,7 @@ export const ResponsiveSellerDashboard: React.FC<ResponsiveSellerDashboardProps>
                 )}
               </div>
             ) : (
-              displayedRecentOrders.map((order) => {
+              paginatedRecentOrders.map((order) => {
                 const badgeClass = getStatusBadgeStyle(order.status);
                 const cardContent = (
                   <>
@@ -556,6 +656,31 @@ export const ResponsiveSellerDashboard: React.FC<ResponsiveSellerDashboardProps>
               })
             )}
           </section>
+
+          {displayedRecentOrders.length > 0 && (
+            <div
+              style={{
+                marginTop: "10px",
+                backgroundColor: "#FFFFFF",
+                border: "1px solid #E2E8F0",
+                borderRadius: "12px",
+                overflow: "visible",
+              }}
+            >
+              <PaginationControls
+                currentPage={currentPage}
+                totalItems={displayedRecentOrders.length}
+                pageSize={pageSize}
+                onPageChange={setCurrentPage}
+                onPageSizeChange={(newSize) => {
+                  setPageSize(newSize);
+                  setCurrentPage(1);
+                }}
+                itemLabel="orders"
+                pageSizeOptions={[5, 10, 20, "All"]}
+              />
+            </div>
+          )}
             </>
           )}
         </main>

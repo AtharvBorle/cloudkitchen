@@ -5,6 +5,10 @@ import { useSearchParams, useRouter } from "next/navigation";
 import ResponsiveCashHandover from "@/components/seller/delivery/responsive/ResponsiveCashHandover";
 import { fetchApi } from "@/lib/fetch-api";
 import { sellerRoute } from "@/lib/portal-urls";
+import {
+  extractCustomerNameFromTx,
+  extractPaymentMethodFromTx,
+} from "@/lib/export-rider-ledger-csv";
 
 function CashHandoverContent() {
   const router = useRouter();
@@ -13,61 +17,106 @@ function CashHandoverContent() {
 
   const [rider, setRider] = useState<any>(null);
   const [transactions, setTransactions] = useState<any[]>([]);
+  const [isConfirming, setIsConfirming] = useState(false);
+  const [isConfirmed, setIsConfirmed] = useState(false);
+  const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
-  useEffect(() => {
-    async function loadRiderAndTransactions() {
-      try {
-        const res = await fetchApi("/api/seller/delivery");
-        if (res.ok) {
-          const data = await res.json();
-          const list = data.data?.deliveryPersons || data.deliveryPersons || data.data || [];
-          if (Array.isArray(list) && list.length > 0) {
-            const found = riderId
-              ? list.find((r: any) => r.id === riderId) || list[0]
-              : list[0];
-            if (found) {
-              setRider(found);
+  const loadRiderAndTransactions = React.useCallback(async () => {
+    try {
+      const res = await fetchApi("/api/seller/delivery");
+      if (res.ok) {
+        const data = await res.json();
+        const list = data.data?.deliveryPersons || data.deliveryPersons || data.data || [];
+        if (Array.isArray(list) && list.length > 0) {
+          const found = riderId
+            ? list.find((r: any) => r.id === riderId) || list[0]
+            : list[0];
+          if (found) {
+            setRider(found);
+            setIsConfirmed((found.outstandingBalance ?? 0) <= 0);
 
-              // Fetch transactions for this rider
-              try {
-                const txRes = await fetchApi(`/api/seller/delivery/${found.id}/transactions`);
-                if (txRes.ok) {
-                  const txData = await txRes.json();
-                  const txList = txData.data?.transactions || txData.transactions || txData.data || [];
-                  if (Array.isArray(txList)) {
-                    setTransactions(txList);
-                  }
+            try {
+              const txRes = await fetchApi(`/api/seller/delivery/${found.id}/transactions`);
+              if (txRes.ok) {
+                const txData = await txRes.json();
+                const txList = txData.data?.transactions || txData.transactions || txData.data || [];
+                if (Array.isArray(txList)) {
+                  setTransactions(txList);
                 }
-              } catch (txErr) {
-                console.error("Failed to load rider transactions:", txErr);
               }
+            } catch (txErr) {
+              console.error("Failed to load rider transactions:", txErr);
             }
           }
         }
-      } catch (err) {
-        console.error("Failed to load delivery person details:", err);
       }
+    } catch (err) {
+      console.error("Failed to load delivery person details:", err);
     }
-    loadRiderAndTransactions();
   }, [riderId]);
 
+  useEffect(() => {
+    loadRiderAndTransactions();
+  }, [loadRiderAndTransactions]);
+
   const handleConfirmReceipt = async () => {
-    if (!rider || !rider.id) return;
+    if (!rider || !rider.id || isConfirming) return;
+    const amount = Math.max(0, Number(rider.outstandingBalance ?? 0));
+    if (amount <= 0 || isConfirmed) {
+      setIsConfirmed(true);
+      setFeedback({
+        type: "success",
+        message: "This cash handover has already been confirmed and settled.",
+      });
+      return;
+    }
+
+    setIsConfirming(true);
+    setFeedback(null);
     try {
-      const amount = rider.outstandingBalance || 0;
-      if (amount > 0) {
-        await fetchApi(`/api/seller/delivery/${rider.id}/collect`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            amount,
-            description: "Mobile cash handover confirmed by seller",
-          }),
-        });
+      const res = await fetchApi(`/api/seller/delivery/${rider.id}/collect`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          amount,
+          description: "Mobile cash handover confirmed by seller",
+        }),
+      });
+
+      const payload = await res.json().catch(() => null);
+      if (!res.ok) {
+        const errMsg =
+          payload?.message ||
+          payload?.error ||
+          "Failed to confirm cash handover. Please try again.";
+        // If already settled on the server (409), refresh state immediately
+        if (res.status === 409) {
+          setIsConfirmed(true);
+          await loadRiderAndTransactions();
+        }
+        setFeedback({ type: "error", message: errMsg });
+        return;
       }
-      router.push(sellerRoute("/seller/delivery/riders"));
+
+      const newBalance = Math.max(
+        0,
+        Number(payload?.data?.outstandingBalance ?? payload?.outstandingBalance ?? 0)
+      );
+      setRider((prev: any) => (prev ? { ...prev, outstandingBalance: newBalance } : prev));
+      setIsConfirmed(newBalance <= 0);
+      setFeedback({
+        type: "success",
+        message: `Receipt of ₹${amount.toLocaleString("en-IN")} confirmed successfully! Remaining balance: ₹${newBalance.toLocaleString("en-IN")}.`,
+      });
+      await loadRiderAndTransactions();
     } catch (err) {
       console.error("Failed to collect cash:", err);
+      setFeedback({
+        type: "error",
+        message: "Network error while confirming cash handover. Please try again.",
+      });
+    } finally {
+      setIsConfirming(false);
     }
   };
 
@@ -86,34 +135,33 @@ function CashHandoverContent() {
       const orderNum = tx.order?.orderNumber
         ? `#${tx.order.orderNumber}`
         : tx.description?.match(/#[A-Za-z0-9-]+/)?.[0] || `#ORD-${idx + 101}`;
-      const custName =
-        tx.order?.customerName ||
-        tx.description?.replace(/^Cash Collected from #[^\s]+ \(/, "").replace(/\)$/, "") ||
-        "Customer";
+      const custName = extractCustomerNameFromTx(tx);
+      const payMethod = extractPaymentMethodFromTx(tx);
       return {
         id: tx.id || String(idx),
+        orderId: tx.orderId || tx.order?.id || undefined,
         orderNumber: orderNum,
-        customerName: custName,
+        customerName: custName === "N/A" ? "Customer" : custName,
+        rawCustomerName: custName,
+        paymentMethod: payMethod,
         amount: `₹${amt.toLocaleString("en-IN")}`,
+        rawAmount: tx.type === "SETTLEMENT" ? -amt : amt,
+        type: tx.type || "COD_COLLECTION",
+        description: tx.description || "",
+        status: String(tx.status || "COMPLETED").toUpperCase(),
+        createdAt: tx.createdAt || undefined,
       };
     });
-  }, [transactions, rider]);
+  }, [transactions]);
 
-  const ordersTotal = React.useMemo(() => {
-    return cashOrders.reduce((sum, o) => {
-      const amt = parseFloat(o.amount.replace(/[^0-9.]/g, "")) || 0;
-      return sum + amt;
-    }, 0);
-  }, [cashOrders]);
-
-  const effectiveTotal =
-    rider?.outstandingBalance && rider.outstandingBalance > 0
-      ? rider.outstandingBalance
-      : ordersTotal;
+  // Always show actual pending cash balance (₹0 once settled — never fall back to historical order sums!)
+  const pendingBalance = Math.max(0, Number(rider?.outstandingBalance ?? 0));
 
   return (
     <ResponsiveCashHandover
       riderName={rider?.name || "Rider"}
+      riderPhone={rider?.phone || "N/A"}
+      riderVehicleNumber={rider?.vehicleNumber || rider?.vehicleType || "N/A"}
       riderInitials={
         rider?.name
           ? rider.name
@@ -124,9 +172,14 @@ function CashHandoverContent() {
               .slice(0, 2)
           : "RD"
       }
-      totalCash={`₹${effectiveTotal.toLocaleString("en-IN")}`}
+      totalCash={`₹${pendingBalance.toLocaleString("en-IN")}`}
+      pendingAmount={pendingBalance}
       ordersCount={cashOrders.length}
       orders={cashOrders}
+      transactions={transactions}
+      isConfirming={isConfirming}
+      isConfirmed={isConfirmed || pendingBalance <= 0}
+      feedbackMessage={feedback}
       onConfirmReceipt={handleConfirmReceipt}
       onBack={() => router.push(sellerRoute("/seller/delivery/riders"))}
     />

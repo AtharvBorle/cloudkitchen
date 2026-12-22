@@ -24,41 +24,72 @@ export async function GET(req: Request) {
             throw new ApiError("Seller profile could not be found. Please complete your registration.", 404);
         }
 
-        // Support date query param: ?date=YYYY-MM-DD or ?from=ISO&to=ISO
+        // Support date query params: ?from=YYYY-MM-DD&to=YYYY-MM-DD, ?from=ISO&to=ISO, or ?date=YYYY-MM-DD
         const { searchParams } = new URL(req.url);
         const dateQuery = searchParams.get("date");
         const fromQuery = searchParams.get("from");
         const toQuery = searchParams.get("to");
 
+        const parseBoundDate = (value: string, isEnd: boolean): Date | null => {
+            const trimmed = value.trim();
+            if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+                const [y, m, d] = trimmed.split("-").map(Number);
+                return isEnd
+                    ? new Date(y, m - 1, d, 23, 59, 59, 999)
+                    : new Date(y, m - 1, d, 0, 0, 0, 0);
+            }
+            const parsed = new Date(trimmed);
+            return isNaN(parsed.getTime()) ? null : parsed;
+        };
+
+        const formatLocalYMD = (d: Date): string =>
+            `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+        const now = new Date();
+        const todayYMD = formatLocalYMD(now);
         let startDate: Date;
         let endDate: Date;
-        let isToday = false;
 
-        if (fromQuery && toQuery) {
-            startDate = new Date(fromQuery);
-            endDate = new Date(toQuery);
-            const now = new Date();
-            isToday = (
-                startDate.getFullYear() === now.getFullYear() &&
-                startDate.getMonth() === now.getMonth() &&
-                startDate.getDate() === now.getDate()
-            );
+        if (fromQuery || toQuery) {
+            const parsedFrom = fromQuery ? parseBoundDate(fromQuery, false) : null;
+            const parsedTo = toQuery ? parseBoundDate(toQuery, true) : null;
+
+            if (parsedFrom && parsedTo) {
+                startDate = parsedFrom;
+                endDate = parsedTo;
+            } else if (parsedFrom) {
+                startDate = parsedFrom;
+                const endFallback = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+                endDate = parsedFrom > endFallback
+                    ? new Date(parsedFrom.getFullYear(), parsedFrom.getMonth(), parsedFrom.getDate(), 23, 59, 59, 999)
+                    : endFallback;
+            } else if (parsedTo) {
+                startDate = new Date(parsedTo.getFullYear(), parsedTo.getMonth(), parsedTo.getDate(), 0, 0, 0, 0);
+                endDate = parsedTo;
+            } else {
+                startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+                endDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+            }
+
+            if (startDate.getTime() > endDate.getTime()) {
+                const origStartYMD = formatLocalYMD(startDate);
+                const origEndYMD = formatLocalYMD(endDate);
+                startDate = parseBoundDate(origEndYMD, false) || startDate;
+                endDate = parseBoundDate(origStartYMD, true) || endDate;
+            }
         } else if (dateQuery && /^\d{4}-\d{2}-\d{2}$/.test(dateQuery)) {
             const [y, m, d] = dateQuery.split("-").map(Number);
             startDate = new Date(y, m - 1, d, 0, 0, 0, 0);
             endDate = new Date(y, m - 1, d, 23, 59, 59, 999);
-            const now = new Date();
-            isToday = (
-                now.getFullYear() === y &&
-                now.getMonth() === m - 1 &&
-                now.getDate() === d
-            );
         } else {
-            const now = new Date();
             startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
             endDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
-            isToday = true;
         }
+
+        const formattedFromDate = formatLocalYMD(startDate);
+        const formattedToDate = formatLocalYMD(endDate);
+        const isRange = formattedFromDate !== formattedToDate;
+        const isToday = !isRange && formattedFromDate === todayYMD;
 
         const roomSetting = await db.systemSettings.findUnique({
             where: { key: "ENABLE_ROOM_MODULE" }
@@ -202,7 +233,7 @@ export async function GET(req: Request) {
             ? riderTotalCodOutstanding
             : unsettledDayCod;
 
-        const formattedSelectedDate = `${startDate.getFullYear()}-${String(startDate.getMonth() + 1).padStart(2, "0")}-${String(startDate.getDate()).padStart(2, "0")}`;
+        const formattedSelectedDate = formattedFromDate;
 
         return successResponse({
             sellerProfile,
@@ -218,6 +249,9 @@ export async function GET(req: Request) {
             riderTotalCodOutstanding,
             codOutstanding: codOutstandingVal,
             selectedDate: formattedSelectedDate,
+            fromDate: formattedFromDate,
+            toDate: formattedToDate,
+            isRange,
             isToday,
             menuItemsCount,
             roomsCount,

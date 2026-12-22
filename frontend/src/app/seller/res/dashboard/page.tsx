@@ -19,15 +19,19 @@ export default function ResponsiveSellerDashboardPage() {
   const [loading, setLoading] = useState(true);
 
   const todayYMD = useMemo(() => formatDateToYMD(new Date()), []);
-  const [selectedDate, setSelectedDate] = useState<string>(todayYMD);
+  const [fromDate, setFromDate] = useState<string>(todayYMD);
+  const [toDate, setToDate] = useState<string>(todayYMD);
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
-  const isViewingToday = selectedDate === todayYMD;
+  const activeRangeRef = React.useRef({ fromDate: todayYMD, toDate: todayYMD });
+  activeRangeRef.current = { fromDate, toDate };
+  const isViewingToday = fromDate === todayYMD && toDate === todayYMD;
 
-  const loadDashboard = async (customDate?: string) => {
+  const loadDashboard = async (customFrom?: string, customTo?: string) => {
     try {
-      const activeDate = customDate !== undefined ? customDate : selectedDate;
-      const overviewUrl = activeDate
-        ? `/api/seller/dashboard/overview?date=${encodeURIComponent(activeDate)}`
+      const activeFrom = customFrom !== undefined ? customFrom : activeRangeRef.current.fromDate;
+      const activeTo = customTo !== undefined ? customTo : activeRangeRef.current.toDate;
+      const overviewUrl = activeFrom
+        ? `/api/seller/dashboard/overview?from=${encodeURIComponent(activeFrom)}&to=${encodeURIComponent(activeTo || activeFrom)}`
         : "/api/seller/dashboard/overview";
 
       const [overviewRes, ordersRes] = await Promise.allSettled([
@@ -142,13 +146,28 @@ export default function ResponsiveSellerDashboardPage() {
     };
   }, [overviewData]);
 
+  const applyDateRange = (rawFrom: string, rawTo: string) => {
+    let nextFrom = rawFrom || todayYMD;
+    let nextTo = rawTo || nextFrom;
+    if (nextFrom > nextTo) {
+      const tmp = nextFrom;
+      nextFrom = nextTo;
+      nextTo = tmp;
+    }
+    setFromDate(nextFrom);
+    setToDate(nextTo);
+    activeRangeRef.current = { fromDate: nextFrom, toDate: nextTo };
+    loadDashboard(nextFrom, nextTo);
+  };
+
   const dateFilteredOrders = useMemo(() => {
     if (isViewingToday) return ordersList;
     return ordersList.filter((o: any) => {
       if (!o.createdAt) return false;
-      return formatDateToYMD(new Date(o.createdAt)) === selectedDate;
+      const ymd = formatDateToYMD(new Date(o.createdAt));
+      return ymd >= fromDate && ymd <= toDate;
     });
-  }, [ordersList, selectedDate, isViewingToday]);
+  }, [ordersList, fromDate, toDate, isViewingToday]);
 
   const dynamicRecentOrders: ResponsiveOrderSummary[] = useMemo(() => {
     if (!dateFilteredOrders || dateFilteredOrders.length === 0) {
@@ -187,22 +206,34 @@ export default function ResponsiveSellerDashboardPage() {
         greetingSubtitle="Here is your business summary today"
         metrics={dynamicMetrics}
         recentOrders={dynamicRecentOrders}
-        selectedDate={selectedDate}
+        selectedDate={fromDate}
+        fromDate={fromDate}
+        toDate={toDate}
+        onFromDateChange={(val) => {
+          if (!val) return;
+          applyDateRange(val, toDate && val > toDate ? val : toDate || val);
+        }}
+        onToDateChange={(val) => {
+          if (!val) return;
+          applyDateRange(fromDate && val < fromDate ? val : fromDate || val, val);
+        }}
         onOpenCalendar={() => setIsCalendarOpen(true)}
         onResetToday={() => {
-          setSelectedDate(todayYMD);
-          loadDashboard(todayYMD);
+          applyDateRange(todayYMD, todayYMD);
         }}
       />
 
       <SellerCalendarModal
         isOpen={isCalendarOpen}
         onClose={() => setIsCalendarOpen(false)}
-        selectedDate={selectedDate}
+        selectedDate={fromDate}
         onSelectDate={(newDate) => {
-          setSelectedDate(newDate);
-          loadDashboard(newDate);
+          applyDateRange(newDate, newDate);
         }}
+        enableRange={true}
+        fromDate={fromDate}
+        toDate={toDate}
+        onSelectRange={applyDateRange}
       />
     </>
   );

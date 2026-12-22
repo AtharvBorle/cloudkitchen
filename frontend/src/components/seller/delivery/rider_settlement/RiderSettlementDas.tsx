@@ -14,6 +14,10 @@ import RiderSettlements, {
 import { useSellerProfile } from "@/hooks/useSellerProfile";
 import { fetchApi } from "@/lib/fetch-api";
 import { sellerRoute } from "@/lib/portal-urls";
+import {
+  extractCustomerNameFromTx,
+  extractPaymentMethodFromTx,
+} from "@/lib/export-rider-ledger-csv";
 
 export interface RiderSettlementDasProps {
   topbarTitle?: string;
@@ -152,16 +156,30 @@ function RiderSettlementContent({
         if (tx.type === "SETTLEMENT") typeLabel = "Settlement";
         else if (tx.type === "ADJUSTMENT") typeLabel = "Adjustment";
 
+        const custName = extractCustomerNameFromTx(tx);
+        const payMethod = extractPaymentMethodFromTx(tx);
+        const orderRef = tx.order?.orderNumber || tx.orderId || undefined;
+
         return {
           id: tx.id,
           type: typeLabel,
+          rawType: tx.type,
           description: tx.description || (tx.orderId ? `Cash Collected from #${tx.order?.orderNumber || tx.orderId.slice(0, 8)}` : "Cash Transaction"),
           amount: `${sign}${amt.toLocaleString("en-IN")}`,
+          rawAmount: isSettlement ? -amt : amt,
           isPositive: !isSettlement,
           dateTime: !isNaN(dateObj.getTime())
             ? `${dateObj.toLocaleDateString("en-IN", { month: "short", day: "numeric" })}, ${dateObj.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`
             : "Recent",
-          date: !isNaN(dateObj.getTime()) ? dateObj.toISOString().slice(0, 10) : "",
+          date: !isNaN(dateObj.getTime())
+            ? `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, "0")}-${String(dateObj.getDate()).padStart(2, "0")}`
+            : "",
+          createdAt: tx.createdAt || (!isNaN(dateObj.getTime()) ? dateObj.toISOString() : undefined),
+          orderId: tx.orderId || undefined,
+          orderNumber: orderRef,
+          customerName: custName,
+          paymentMethod: payMethod,
+          status: String(tx.status || "COMPLETED").toUpperCase(),
         };
       })
     : []);

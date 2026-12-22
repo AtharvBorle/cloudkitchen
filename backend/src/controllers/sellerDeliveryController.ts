@@ -559,11 +559,15 @@ export const collectDeliveryCash = async (req: Request, deliveryPersonId: string
         throw new ApiError("Delivery person not found or not assigned to this seller", 404);
     }
 
-    const { amount } = await req.json();
+    const { amount, description } = await req.json();
     const collectAmount = parseFloat(amount);
 
-    if (isNaN(collectAmount) || collectAmount <= 1) {
-        throw new ApiError("Collection amount must be greater than ₹1", 400);
+    if (isNaN(collectAmount) || collectAmount <= 0) {
+        throw new ApiError("Collection amount must be greater than ₹0", 400);
+    }
+
+    if (deliveryPerson.outstandingBalance <= 0) {
+        throw new ApiError("No pending cash balance remaining for this rider", 400);
     }
 
     if (collectAmount > deliveryPerson.outstandingBalance) {
@@ -571,11 +575,24 @@ export const collectDeliveryCash = async (req: Request, deliveryPersonId: string
     }
 
     const updated = await db.$transaction(async (tx) => {
-        const dp = await tx.deliveryPerson.update({
-            where: { id: deliveryPersonId },
+        // Atomic conditional decrement prevents duplicate/concurrent confirmations from double-settling
+        const decResult = await tx.deliveryPerson.updateMany({
+            where: {
+                id: deliveryPersonId,
+                sellerId: sellerProfile.id,
+                outstandingBalance: { gte: collectAmount },
+            },
             data: {
-                outstandingBalance: { decrement: collectAmount }
-            }
+                outstandingBalance: { decrement: collectAmount },
+            },
+        });
+
+        if (decResult.count === 0) {
+            throw new ApiError("This cash handover has already been confirmed or the balance has changed.", 409);
+        }
+
+        const dp = await tx.deliveryPerson.findUnique({
+            where: { id: deliveryPersonId },
         });
 
         await tx.deliveryTransaction.create({
@@ -583,12 +600,14 @@ export const collectDeliveryCash = async (req: Request, deliveryPersonId: string
                 deliveryPersonId,
                 type: "SETTLEMENT",
                 amount: collectAmount,
-                description: `Cash collected by seller from delivery boy`,
+                description: (typeof description === "string" && description.trim())
+                    ? description.trim()
+                    : `Cash collected by seller from delivery boy`,
                 status: "COMPLETED"
             }
         });
 
-        return dp;
+        return dp!;
     });
 
     try {
@@ -608,7 +627,18 @@ export const getDeliveryTransactions = async (deliveryPersonId: string) => {
 
     const transactions = await db.deliveryTransaction.findMany({
         where: { deliveryPersonId },
-        include: { order: true },
+        include: {
+            order: {
+                include: {
+                    user: {
+                        select: {
+                            name: true,
+                            phone: true,
+                        },
+                    },
+                },
+            },
+        },
         orderBy: { createdAt: "desc" }
     });
 

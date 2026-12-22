@@ -5,12 +5,25 @@ import { useRouter } from "next/navigation";
 import { ChevronLeft, Check, CheckCircle2, AlertTriangle, Bell, Download } from "lucide-react";
 import styles from "./ResponsiveCashHandover.module.css";
 import { sellerRoute } from "@/lib/portal-urls";
+import {
+  downloadRiderLedgerCsv,
+  filterRiderLedgerRows,
+  type RiderLedgerCsvRowInput,
+} from "@/lib/export-rider-ledger-csv";
 
 export interface CashOrderLine {
   id: string;
+  orderId?: string;
   orderNumber: string;
   customerName: string;
+  rawCustomerName?: string;
+  paymentMethod?: string;
   amount: string;
+  rawAmount?: number;
+  type?: string;
+  description?: string;
+  status?: string;
+  createdAt?: string;
 }
 
 export interface DiscrepancyRecord {
@@ -28,11 +41,18 @@ export interface DiscrepancyRecord {
 
 export interface ResponsiveCashHandoverProps {
   riderName?: string;
+  riderPhone?: string;
+  riderVehicleNumber?: string;
   riderInitials?: string;
   totalCash?: string;
+  pendingAmount?: number;
   ordersCount?: number;
   orders?: CashOrderLine[];
+  transactions?: RiderLedgerCsvRowInput[];
   showReportDiscrepancy?: boolean;
+  isConfirming?: boolean;
+  isConfirmed?: boolean;
+  feedbackMessage?: { type: "success" | "error"; message: string } | null;
   onConfirmReceipt?: () => void;
   onReportDiscrepancy?: () => void;
   onBack?: () => void;
@@ -42,11 +62,18 @@ const DEFAULT_ORDERS: CashOrderLine[] = [];
 
 export const ResponsiveCashHandover: React.FC<ResponsiveCashHandoverProps> = ({
   riderName = "Rider",
+  riderPhone = "N/A",
+  riderVehicleNumber = "N/A",
   riderInitials = "RD",
   totalCash = "₹0",
+  pendingAmount,
   ordersCount = 0,
   orders = DEFAULT_ORDERS,
+  transactions,
   showReportDiscrepancy = false,
+  isConfirming = false,
+  isConfirmed = false,
+  feedbackMessage = null,
   onConfirmReceipt,
   onReportDiscrepancy,
   onBack,
@@ -55,6 +82,56 @@ export const ResponsiveCashHandover: React.FC<ResponsiveCashHandoverProps> = ({
   const [isChecked, setIsChecked] = useState(true);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isReporting, setIsReporting] = useState(false);
+
+  const numericTotalCash =
+    pendingAmount !== undefined
+      ? pendingAmount
+      : parseFloat(String(totalCash || "0").replace(/[^0-9.]/g, "")) || 0;
+  const isSettled = isConfirmed || numericTotalCash <= 0;
+
+  // Filter States for Mobile Ledger & CSV Export
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
+  const [typeFilter, setTypeFilter] = useState("ALL");
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const exportSourceRows: RiderLedgerCsvRowInput[] = React.useMemo(() => {
+    if (transactions && transactions.length > 0) {
+      return transactions;
+    }
+    return (orders || []).map((o) => ({
+      id: o.id,
+      orderId: o.orderId,
+      orderNumber: o.orderNumber,
+      createdAt: o.createdAt,
+      type: o.type || "COD_COLLECTION",
+      amount: o.rawAmount !== undefined ? o.rawAmount : o.amount,
+      customerName: o.rawCustomerName || o.customerName,
+      paymentMethod: o.paymentMethod,
+      description: o.description || `Cash Collected from ${o.orderNumber}`,
+      status: o.status || "COMPLETED",
+    }));
+  }, [transactions, orders]);
+
+  const filteredExportRows = React.useMemo(() => {
+    return filterRiderLedgerRows(exportSourceRows, {
+      fromDate,
+      toDate,
+      typeFilter,
+      searchQuery,
+    });
+  }, [exportSourceRows, fromDate, toDate, typeFilter, searchQuery]);
+
+  const filteredOrders = React.useMemo(() => {
+    return filterRiderLedgerRows(
+      (orders || []).map((o) => ({
+        ...o,
+        amount: o.rawAmount !== undefined ? o.rawAmount : o.amount,
+        _orig: o,
+      })),
+      { fromDate, toDate, typeFilter, searchQuery }
+    ).map((r) => r._orig);
+  }, [orders, fromDate, toDate, typeFilter, searchQuery]);
 
   // Discrepancy Form States
   const [discrepancyReason, setDiscrepancyReason] = useState("Cash shortage in handover");
@@ -89,7 +166,7 @@ export const ResponsiveCashHandover: React.FC<ResponsiveCashHandoverProps> = ({
   };
 
   const handleConfirm = () => {
-    if (!isChecked) return;
+    if (!isChecked || isConfirming || isSettled) return;
     if (onConfirmReceipt) {
       onConfirmReceipt();
     } else {
@@ -152,52 +229,15 @@ export const ResponsiveCashHandover: React.FC<ResponsiveCashHandoverProps> = ({
   };
 
   const handleExportCsv = () => {
-    const headers = [
-      "Order / Reference ID",
-      "Customer Name",
-      "Amount (INR)",
-      "Rider Name",
-      "Date",
-      "Status"
-    ];
-
-    const todayStr = new Date().toLocaleDateString("en-IN", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric"
+    downloadRiderLedgerCsv(filteredExportRows, {
+      riderName,
+      riderPhone,
+      vehicleNumber: riderVehicleNumber,
+      filenamePrefix: "rider_ledger",
     });
-
-    const rows = (orders || []).map((o, idx) => {
-      const cleanOrderNo = o.orderNumber || `ORD-${idx + 101}`;
-      const cleanCust = o.customerName || "Customer";
-      const cleanAmt = String(o.amount || "0").replace(/[^0-9.]/g, "");
-      return [
-        `"${cleanOrderNo.replace(/"/g, '""')}"`,
-        `"${cleanCust.replace(/"/g, '""')}"`,
-        `"${cleanAmt}"`,
-        `"${riderName.replace(/"/g, '""')}"`,
-        `"${todayStr}"`,
-        `"Delivered / Cash Collected"`
-      ];
-    });
-
-    const csvContent = "\uFEFF" + [
-      headers.map(h => `"${h.replace(/"/g, '""')}"`).join(","),
-      ...rows.map(r => r.join(","))
-    ].join("\r\n");
-
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.setAttribute("href", url);
-    const safeName = riderName.toLowerCase().replace(/[^a-z0-9]/g, "_");
-    const dateStr = new Date().toISOString().slice(0, 10);
-    link.setAttribute("download", `rider_cash_handover_${safeName}_${dateStr}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-    showToast("Handover ledger CSV downloaded successfully.");
+    showToast(
+      `Rider ledger CSV exported (${filteredExportRows.length} ${filteredExportRows.length === 1 ? "row" : "rows"}).`
+    );
   };
 
   return (
@@ -236,21 +276,72 @@ export const ResponsiveCashHandover: React.FC<ResponsiveCashHandoverProps> = ({
             <div className={styles.avatarCircle}>{riderInitials}</div>
             <div className={styles.riderInfo}>
               <h2 className={styles.riderName}>{riderName}</h2>
-              <p className={styles.riderSubtext}>is handing over cash</p>
+              <p className={styles.riderSubtext}>
+                {isSettled ? "All cash handovers settled" : "is handing over cash"}
+              </p>
             </div>
           </section>
 
           {/* Highlight Cash Banner */}
-          <section className={styles.highlightBanner}>
-            <h3 className={styles.amountTitle}>{totalCash}</h3>
-            <p className={styles.ordersCountText}>{ordersCount} Orders Total</p>
+          <section
+            className={styles.highlightBanner}
+            style={
+              isSettled
+                ? {
+                    background: "linear-gradient(135deg, #ECFDF5 0%, #D1FAE5 100%)",
+                    borderColor: "#86EFAC",
+                  }
+                : undefined
+            }
+          >
+            <h3
+              className={styles.amountTitle}
+              style={isSettled ? { color: "#15803D" } : undefined}
+            >
+              {totalCash}
+            </h3>
+            <p
+              className={styles.ordersCountText}
+              style={isSettled ? { color: "#166534" } : undefined}
+            >
+              {isSettled
+                ? "Completed • No Pending Cash"
+                : `Pending Handover • ${ordersCount} ${ordersCount === 1 ? "Order" : "Orders"} Total`}
+            </p>
           </section>
+
+          {/* Confirmation Feedback Banner */}
+          {feedbackMessage && (
+            <div
+              role="status"
+              style={{
+                display: "flex",
+                alignItems: "flex-start",
+                gap: "10px",
+                padding: "12px 14px",
+                borderRadius: "12px",
+                backgroundColor: feedbackMessage.type === "success" ? "#ECFDF5" : "#FEF2F2",
+                border: `1px solid ${feedbackMessage.type === "success" ? "#86EFAC" : "#FECACA"}`,
+                color: feedbackMessage.type === "success" ? "#166534" : "#991B1B",
+                fontSize: "13px",
+                fontWeight: 600,
+                lineHeight: 1.4,
+              }}
+            >
+              {feedbackMessage.type === "success" ? (
+                <CheckCircle2 size={18} style={{ flexShrink: 0, marginTop: "1px" }} />
+              ) : (
+                <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: "1px" }} />
+              )}
+              <span>{feedbackMessage.message}</span>
+            </div>
+          )}
 
           {/* Orders Breakdown */}
           <section className={styles.breakdownSection}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
               <h4 className={styles.sectionLabel} style={{ margin: 0 }}>ORDERS BREAKDOWN</h4>
-              {orders.length > 0 && (
+              {exportSourceRows.length > 0 && (
                 <button
                   type="button"
                   onClick={handleExportCsv}
@@ -266,20 +357,132 @@ export const ResponsiveCashHandover: React.FC<ResponsiveCashHandoverProps> = ({
                     cursor: "pointer",
                     padding: "2px 4px",
                   }}
-                  title="Export Handover CSV"
+                  title="Export Rider Ledger CSV"
                 >
                   <Download size={13} />
-                  <span>Export CSV</span>
+                  <span>Export CSV ({filteredExportRows.length})</span>
                 </button>
               )}
             </div>
+
+            {exportSourceRows.length > 0 && (
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "6px",
+                  padding: "8px",
+                  marginBottom: "8px",
+                  backgroundColor: "#F8FAFC",
+                  borderRadius: "10px",
+                  border: "1px solid #E2E8F0",
+                }}
+              >
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px" }}>
+                  <input
+                    type="date"
+                    value={fromDate}
+                    max={toDate || undefined}
+                    onChange={(e) => setFromDate(e.target.value)}
+                    aria-label="From date"
+                    style={{
+                      width: "100%",
+                      fontSize: "11px",
+                      padding: "5px 6px",
+                      borderRadius: "6px",
+                      border: "1px solid #CBD5E1",
+                      backgroundColor: "#FFFFFF",
+                      boxSizing: "border-box",
+                    }}
+                  />
+                  <input
+                    type="date"
+                    value={toDate}
+                    min={fromDate || undefined}
+                    onChange={(e) => setToDate(e.target.value)}
+                    aria-label="To date"
+                    style={{
+                      width: "100%",
+                      fontSize: "11px",
+                      padding: "5px 6px",
+                      borderRadius: "6px",
+                      border: "1px solid #CBD5E1",
+                      backgroundColor: "#FFFFFF",
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+                <div style={{ display: "flex", gap: "6px" }}>
+                  <select
+                    value={typeFilter}
+                    onChange={(e) => setTypeFilter(e.target.value)}
+                    aria-label="Transaction type filter"
+                    style={{
+                      fontSize: "11px",
+                      padding: "5px 6px",
+                      borderRadius: "6px",
+                      border: "1px solid #CBD5E1",
+                      backgroundColor: "#FFFFFF",
+                      color: "#334155",
+                    }}
+                  >
+                    <option value="ALL">All Types</option>
+                    <option value="COD_COLLECTION">Collection</option>
+                    <option value="SETTLEMENT">Settlement</option>
+                    <option value="ADJUSTMENT">Adjustment</option>
+                  </select>
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search order / customer..."
+                    aria-label="Search ledger entries"
+                    style={{
+                      flex: 1,
+                      minWidth: 0,
+                      fontSize: "11px",
+                      padding: "5px 8px",
+                      borderRadius: "6px",
+                      border: "1px solid #CBD5E1",
+                      backgroundColor: "#FFFFFF",
+                    }}
+                  />
+                  {(fromDate || toDate || typeFilter !== "ALL" || searchQuery) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFromDate("");
+                        setToDate("");
+                        setTypeFilter("ALL");
+                        setSearchQuery("");
+                      }}
+                      style={{
+                        fontSize: "11px",
+                        fontWeight: 600,
+                        color: "#DC2626",
+                        background: "#FEE2E2",
+                        border: "none",
+                        borderRadius: "6px",
+                        padding: "0 8px",
+                        cursor: "pointer",
+                      }}
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
             <div className={styles.breakdownList}>
-              {orders.length === 0 ? (
+              {filteredOrders.length === 0 ? (
                 <div style={{ padding: "16px 8px", textAlign: "center", color: "#64748B", fontSize: "0.85rem" }}>
-                  No pending cash orders for handover.
+                  {orders.length === 0
+                    ? "No pending cash orders for handover."
+                    : "No orders match the applied filters."}
                 </div>
               ) : (
-                orders.map((order) => (
+                filteredOrders.map((order) => (
                   <div key={order.id} className={styles.breakdownRow}>
                     <span className={styles.orderText}>
                       <strong className={styles.orderNum}>{order.orderNumber}</strong>
@@ -293,40 +496,68 @@ export const ResponsiveCashHandover: React.FC<ResponsiveCashHandoverProps> = ({
             </div>
           </section>
 
-          {/* Confirmation Checkbox Card */}
-          <div
-            className={styles.checkboxCard}
-            onClick={() => setIsChecked((prev) => !prev)}
-            role="checkbox"
-            aria-checked={isChecked}
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                setIsChecked((prev) => !prev);
-              }
-            }}
-          >
+          {/* Confirmation Controls (Hidden once settled to prevent duplicate confirmations) */}
+          {isSettled ? (
             <div
-              className={`${styles.checkboxBox} ${
-                !isChecked ? styles.checkboxBoxUnchecked : ""
-              }`}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "8px",
+                padding: "14px 16px",
+                borderRadius: "14px",
+                backgroundColor: "#ECFDF5",
+                border: "1px solid #86EFAC",
+                color: "#15803D",
+                fontSize: "14px",
+                fontWeight: 700,
+              }}
             >
-              {isChecked && <Check size={14} strokeWidth={3.2} />}
+              <CheckCircle2 size={18} />
+              <span>Cash Handover Completed</span>
             </div>
-            <span className={styles.checkboxLabel}>
-              I confirm I have received {totalCash} in cash
-            </span>
-          </div>
+          ) : (
+            <>
+              {/* Confirmation Checkbox Card */}
+              <div
+                className={styles.checkboxCard}
+                onClick={() => {
+                  if (!isConfirming) setIsChecked((prev) => !prev);
+                }}
+                role="checkbox"
+                aria-checked={isChecked}
+                aria-disabled={isConfirming}
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (!isConfirming && (e.key === "Enter" || e.key === " ")) {
+                    setIsChecked((prev) => !prev);
+                  }
+                }}
+                style={isConfirming ? { opacity: 0.65, pointerEvents: "none" } : undefined}
+              >
+                <div
+                  className={`${styles.checkboxBox} ${
+                    !isChecked ? styles.checkboxBoxUnchecked : ""
+                  }`}
+                >
+                  {isChecked && <Check size={14} strokeWidth={3.2} />}
+                </div>
+                <span className={styles.checkboxLabel}>
+                  I confirm I have received {totalCash} in cash
+                </span>
+              </div>
 
-          {/* Confirm Receipt Action */}
-          <button
-            type="button"
-            className={styles.confirmReceiptBtn}
-            disabled={!isChecked}
-            onClick={handleConfirm}
-          >
-            Confirm Receipt
-          </button>
+              {/* Confirm Receipt Action */}
+              <button
+                type="button"
+                className={styles.confirmReceiptBtn}
+                disabled={!isChecked || isConfirming}
+                onClick={handleConfirm}
+              >
+                {isConfirming ? "Confirming Receipt..." : "Confirm Receipt"}
+              </button>
+            </>
+          )}
 
           {/* Report Discrepancy & Export Actions */}
           {(showReportDiscrepancy || orders.length > 0) && (

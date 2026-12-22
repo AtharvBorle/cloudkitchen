@@ -65,8 +65,62 @@
 .headerControls {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
+}
+
+.dateRangeBar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background-color: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 5px 10px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+  flex-wrap: wrap;
+}
+
+.dateFieldGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dateFieldLabel {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+.dateRangeInput {
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  padding: 5px 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #0f172a;
+  background-color: #f8fafc;
+  font-family: inherit;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.dateRangeInput:focus,
+.dateRangeInput:hover {
+  border-color: #ea580c;
+  background-color: #ffffff;
+  box-shadow: 0 0 0 2px rgba(234, 88, 12, 0.12);
+}
+
+.dateRangeSep {
+  font-size: 0.78rem;
+  color: #94a3b8;
+  font-weight: 600;
 }
 
 .calendarTriggerBtn {
