@@ -13,6 +13,20 @@ import { sellerRoute } from "@/lib/portal-urls";
 
 const STORAGE_KEY = "seller_notifications_store_v4";
 const DELETED_IDS_STORAGE_KEY = "seller_notifications_deleted_ids_v4";
+const OWNER_SELLER_ID_STORAGE_KEY = "seller_notifications_owner_id_v1";
+
+export function clearSellerNotificationCache() {
+  memoryNotifications = [];
+  if (typeof window !== "undefined") {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(DELETED_IDS_STORAGE_KEY);
+      localStorage.removeItem("seller_notifications_cleared");
+      localStorage.removeItem(OWNER_SELLER_ID_STORAGE_KEY);
+    } catch {}
+  }
+  notifyAll();
+}
 
 let memoryNotifications: SellerNotificationItem[] | null = null;
 const listeners = new Set<() => void>();
@@ -804,6 +818,11 @@ function setupGlobalNotificationListeners() {
       }
 
       const orderId = o.id || payload.orderId || `ORD-${Date.now().toString().slice(-4)}`;
+      const eventSellerId = o.sellerId || payload.sellerId ? String(o.sellerId || payload.sellerId) : "";
+      const activeOwnerId = localStorage.getItem(OWNER_SELLER_ID_STORAGE_KEY) || "";
+      if (activeOwnerId && eventSellerId && activeOwnerId !== eventSellerId) {
+        return;
+      }
       const customer = o.user?.name || o.customerName || "Customer";
       const phone = o.customerPhone || o.user?.phone || "";
       const address = o.deliveryAddress || "";
@@ -819,6 +838,10 @@ function setupGlobalNotificationListeners() {
         severity: "success",
         actionLabel: "View Order",
         actionHref: sellerRoute(`/seller/orders/details?orderId=${encodeURIComponent(orderId)}`),
+        metadata: {
+          orderId,
+          ...(eventSellerId ? { sellerId: eventSellerId } : {}),
+        },
       });
     }
   });
@@ -830,15 +853,61 @@ export async function syncNotificationsFromBackend() {
     const res = await fetchApi("/api/seller/notifications");
     if (!res.ok) return;
     const json = await res.json();
+    const serverSellerId: string = String(json.data?.sellerId || json.sellerId || "");
     const serverNotifications: SellerNotificationItem[] =
       json.data?.notifications || json.notifications || [];
     if (!Array.isArray(serverNotifications)) return;
 
+    // If the signed-in seller changed on this browser, wipe any previous seller's cached notifications
+    const storedOwnerId = localStorage.getItem(OWNER_SELLER_ID_STORAGE_KEY) || "";
+    if (serverSellerId && storedOwnerId && storedOwnerId !== serverSellerId) {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(DELETED_IDS_STORAGE_KEY);
+      localStorage.removeItem("seller_notifications_cleared");
+      memoryNotifications = [];
+    }
+    if (serverSellerId) {
+      localStorage.setItem(OWNER_SELLER_ID_STORAGE_KEY, serverSellerId);
+    }
+
     const deletedSet = getDeletedNotificationIds();
     const isCleared = localStorage.getItem("seller_notifications_cleared") === "true";
 
+    // Build authoritative order ID set from backend so previously leaked SSE order alerts are purged
+    const serverOrderIds = new Set<string>();
+    serverNotifications.forEach((s) => {
+      if (s.metadata?.orderId) {
+        const oid = String(s.metadata.orderId).trim().toLowerCase();
+        serverOrderIds.add(oid);
+        serverOrderIds.add(oid.slice(-6));
+      }
+      if (s.id.startsWith("ord-")) {
+        const stripped = s.id.replace(/^ord-[a-z]+-/, "").trim().toLowerCase();
+        serverOrderIds.add(stripped);
+        serverOrderIds.add(stripped.slice(-6));
+      }
+    });
+
+    const nowMs = Date.now();
     const current = getGlobalSellerNotifications();
-    const updated = current.filter((n) => !isNotificationDeleted(n, deletedSet));
+    const updated = current.filter((n) => {
+      if (isNotificationDeleted(n, deletedSet)) return false;
+      const metaSellerId = n.metadata?.sellerId ? String(n.metadata.sellerId) : "";
+      if (serverSellerId && metaSellerId && metaSellerId !== serverSellerId) {
+        return false;
+      }
+      // Purge stale client-side order alerts (e.g. from legacy global broadcasts) not belonging to this seller
+      if (n.id.startsWith("notif-order-")) {
+        const rawOrderId = n.id.replace(/^notif-order-/, "").trim().toLowerCase();
+        const ageMs = nowMs - new Date(n.timestamp || 0).getTime();
+        const isKnownServerOrder =
+          serverOrderIds.has(rawOrderId) || serverOrderIds.has(rawOrderId.slice(-6));
+        if (!isKnownServerOrder && (isNaN(ageMs) || ageMs > 10000)) {
+          return false;
+        }
+      }
+      return true;
+    });
 
     const activeServerItems = serverNotifications.filter(
       (serverItem) => !isNotificationDeleted(serverItem, deletedSet)
