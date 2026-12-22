@@ -5,6 +5,10 @@ import { useSearchParams, useRouter } from "next/navigation";
 import ResponsiveCashHandover from "@/components/seller/delivery/responsive/ResponsiveCashHandover";
 import { fetchApi } from "@/lib/fetch-api";
 import { sellerRoute } from "@/lib/portal-urls";
+import {
+  extractCustomerNameFromTx,
+  extractPaymentMethodFromTx,
+} from "@/lib/export-rider-ledger-csv";
 
 function CashHandoverContent() {
   const router = useRouter();
@@ -86,15 +90,21 @@ function CashHandoverContent() {
       const orderNum = tx.order?.orderNumber
         ? `#${tx.order.orderNumber}`
         : tx.description?.match(/#[A-Za-z0-9-]+/)?.[0] || `#ORD-${idx + 101}`;
-      const custName =
-        tx.order?.customerName ||
-        tx.description?.replace(/^Cash Collected from #[^\s]+ \(/, "").replace(/\)$/, "") ||
-        "Customer";
+      const custName = extractCustomerNameFromTx(tx);
+      const payMethod = extractPaymentMethodFromTx(tx);
       return {
         id: tx.id || String(idx),
+        orderId: tx.orderId || tx.order?.id || undefined,
         orderNumber: orderNum,
-        customerName: custName,
+        customerName: custName === "N/A" ? "Customer" : custName,
+        rawCustomerName: custName,
+        paymentMethod: payMethod,
         amount: `₹${amt.toLocaleString("en-IN")}`,
+        rawAmount: tx.type === "SETTLEMENT" ? -amt : amt,
+        type: tx.type || "COD_COLLECTION",
+        description: tx.description || "",
+        status: String(tx.status || "COMPLETED").toUpperCase(),
+        createdAt: tx.createdAt || undefined,
       };
     });
   }, [transactions, rider]);
@@ -114,6 +124,8 @@ function CashHandoverContent() {
   return (
     <ResponsiveCashHandover
       riderName={rider?.name || "Rider"}
+      riderPhone={rider?.phone || "N/A"}
+      riderVehicleNumber={rider?.vehicleNumber || rider?.vehicleType || "N/A"}
       riderInitials={
         rider?.name
           ? rider.name
@@ -127,6 +139,7 @@ function CashHandoverContent() {
       totalCash={`₹${effectiveTotal.toLocaleString("en-IN")}`}
       ordersCount={cashOrders.length}
       orders={cashOrders}
+      transactions={transactions}
       onConfirmReceipt={handleConfirmReceipt}
       onBack={() => router.push(sellerRoute("/seller/delivery/riders"))}
     />

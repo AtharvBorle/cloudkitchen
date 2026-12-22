@@ -1,5 +1,9 @@
 "use client";
 import { fetchApi } from "@/lib/fetch-api";
+import {
+    downloadRiderLedgerCsv,
+    filterRiderLedgerRows,
+} from "@/lib/export-rider-ledger-csv";
 import { useState, useEffect } from "react";
 import { Phone, Mail, User, ShieldCheck, X, Download } from "lucide-react";
 
@@ -94,93 +98,24 @@ export default function AdminDeliveryPage() {
         }
     };
 
+    const [txFromDate, setTxFromDate] = useState("");
+    const [txToDate, setTxToDate] = useState("");
+    const [txTypeFilter, setTxTypeFilter] = useState("ALL");
+
+    const filteredTransactions = filterRiderLedgerRows(transactions || [], {
+        fromDate: txFromDate,
+        toDate: txToDate,
+        typeFilter: txTypeFilter,
+    });
+
     const downloadCSV = () => {
-        if (!transactions || transactions.length === 0) return;
-        
-        // Comprehensive CSV headers for Ledger
-        const headers = [
-            "Transaction ID",
-            "Date",
-            "Time",
-            "Transaction Type",
-            "Cash Flow",
-            "Amount (INR)",
-            "Order ID / Reference",
-            "Description",
-            "Delivery Agent",
-            "Status"
-        ];
-        
-        // Map transactions to properly formatted rows
-        const rows = transactions.map((tx: any) => {
-            const createdAt = tx.createdAt ? new Date(tx.createdAt) : new Date();
-            const date = createdAt.toLocaleDateString("en-IN", {
-                year: "numeric",
-                month: "2-digit",
-                day: "2-digit"
-            });
-            const time = createdAt.toLocaleTimeString("en-IN", {
-                hour: "2-digit",
-                minute: "2-digit",
-                second: "2-digit",
-                hour12: true
-            });
-            
-            let typeLabel = tx.type;
-            let cashFlow = "Neutral";
-            if (tx.type === 'COD_COLLECTION') {
-                typeLabel = 'Cash Collection (COD)';
-                cashFlow = '+ Credited (Collected from Customer)';
-            } else if (tx.type === 'SETTLEMENT') {
-                typeLabel = 'Cash Handover (Settlement)';
-                cashFlow = '- Debited (Remitted to Seller)';
-            } else if (tx.type === 'ADJUSTMENT') {
-                typeLabel = 'Ledger Adjustment';
-                cashFlow = 'Wallet Adjustment';
-            }
-
-            const cleanTxId = String(tx.id || "");
-            const cleanOrderId = tx.orderId ? String(tx.orderId) : (tx.order?.orderNumber ? `#${tx.order.orderNumber}` : "N/A");
-            const cleanDesc = String(tx.description || "").trim();
-            const cleanAmount = typeof tx.amount === "number" ? tx.amount.toFixed(2) : String(tx.amount || "0.00");
-            const cleanStatus = String(tx.status || "COMPLETED").toUpperCase();
-            const cleanAgent = selectedDp?.name || "Delivery Staff";
-
-            return [
-                cleanTxId,
-                date,
-                time,
-                typeLabel,
-                cashFlow,
-                cleanAmount,
-                cleanOrderId,
-                cleanDesc,
-                cleanAgent,
-                cleanStatus
-            ];
+        if (!filteredTransactions || filteredTransactions.length === 0) return;
+        downloadRiderLedgerCsv(filteredTransactions, {
+            riderName: selectedDp?.name || "delivery_staff",
+            riderPhone: selectedDp?.phone || "N/A",
+            vehicleNumber: selectedDp?.vehicleNumber || selectedDp?.vehicleType || "N/A",
+            filenamePrefix: "rider_ledger",
         });
-        
-        // Construct CSV content with RFC 4180 quoting and UTF-8 BOM
-        const csvRows = [
-            headers.map(h => `"${h.replace(/"/g, '""')}"`).join(","),
-            ...rows.map((row: any[]) => 
-                row.map(value => `"${String(value ?? "").replace(/"/g, '""')}"`).join(",")
-            )
-        ];
-        const csvContent = "\uFEFF" + csvRows.join("\r\n");
-        
-        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.setAttribute("href", url);
-        const safeName = (selectedDp?.name || 'delivery_staff').replace(/[^a-zA-Z0-9]/g, '_');
-        const dateStr = new Date().toISOString().split('T')[0];
-        link.setAttribute("download", `Transactions_${safeName}_${dateStr}.csv`);
-        link.style.visibility = 'hidden';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
     };
 
     return (
@@ -354,11 +289,31 @@ export default function AdminDeliveryPage() {
                             </button>
                         </div>
                         
+                        {transactions.length > 0 && (
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', marginBottom: '12px', padding: '10px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '8px', flexShrink: 0 }}>
+                                <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569' }}>From</label>
+                                <input type="date" value={txFromDate} max={txToDate || undefined} onChange={(e) => setTxFromDate(e.target.value)} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #CBD5E1', fontSize: '0.8rem' }} />
+                                <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569' }}>To</label>
+                                <input type="date" value={txToDate} min={txFromDate || undefined} onChange={(e) => setTxToDate(e.target.value)} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #CBD5E1', fontSize: '0.8rem' }} />
+                                <select value={txTypeFilter} onChange={(e) => setTxTypeFilter(e.target.value)} style={{ padding: '5px 8px', borderRadius: '6px', border: '1px solid #CBD5E1', fontSize: '0.8rem', backgroundColor: 'white' }}>
+                                    <option value="ALL">All Types</option>
+                                    <option value="COD_COLLECTION">Cash Collection</option>
+                                    <option value="SETTLEMENT">Settlement</option>
+                                    <option value="ADJUSTMENT">Adjustment</option>
+                                </select>
+                                {(txFromDate || txToDate || txTypeFilter !== 'ALL') && (
+                                    <button type="button" onClick={() => { setTxFromDate(""); setTxToDate(""); setTxTypeFilter("ALL"); }} style={{ padding: '4px 10px', borderRadius: '6px', border: 'none', backgroundColor: '#FEE2E2', color: '#DC2626', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer' }}>Reset</button>
+                                )}
+                            </div>
+                        )}
+
                         <div style={{ flex: 1, overflowY: 'auto', marginBottom: '20px' }}>
                             {loadingTx ? (
                                 <p style={{ textAlign: 'center', padding: '20px' }}>Loading transaction history...</p>
-                            ) : transactions.length === 0 ? (
-                                <p style={{ textAlign: 'center', padding: '40px', color: '#718096' }}>No transactions recorded yet.</p>
+                            ) : filteredTransactions.length === 0 ? (
+                                <p style={{ textAlign: 'center', padding: '40px', color: '#718096' }}>
+                                    {transactions.length === 0 ? "No transactions recorded yet." : "No transactions match the applied filters."}
+                                </p>
                             ) : (
                                 <div style={{ border: '1px solid #E2E8F0', borderRadius: '8px', overflow: 'hidden' }}>
                                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem', textAlign: 'left' }}>
@@ -372,7 +327,7 @@ export default function AdminDeliveryPage() {
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {transactions.map((tx: any) => {
+                                            {filteredTransactions.map((tx: any) => {
                                                 let typeColor = '#2D3748';
                                                 let typeLabel = tx.type;
                                                 let amountPrefix = '';
@@ -432,14 +387,14 @@ export default function AdminDeliveryPage() {
                         </div>
 
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0 }}>
-                            {transactions.length > 0 ? (
+                            {filteredTransactions.length > 0 ? (
                                 <button
                                     onClick={downloadCSV}
                                     style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 20px', borderRadius: '8px', border: '1px solid #3182CE', backgroundColor: 'white', color: '#3182CE', cursor: 'pointer', fontWeight: '600', transition: 'all 0.2s' }}
                                     onMouseOver={(e) => { e.currentTarget.style.backgroundColor = '#EBF8FF'; }}
                                     onMouseOut={(e) => { e.currentTarget.style.backgroundColor = 'white'; }}
                                 >
-                                    <Download size={18} /> Export CSV
+                                    <Download size={18} /> Export CSV ({filteredTransactions.length})
                                 </button>
                             ) : <div />}
                             <button

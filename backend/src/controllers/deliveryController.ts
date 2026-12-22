@@ -411,7 +411,18 @@ export const getDeliveryPersonTransactions = async () => {
 
     const transactions = await db.deliveryTransaction.findMany({
         where: { deliveryPersonId: deliveryProfile.id },
-        include: { order: true },
+        include: {
+            order: {
+                include: {
+                    user: {
+                        select: {
+                            name: true,
+                            phone: true,
+                        },
+                    },
+                },
+            },
+        },
         orderBy: { createdAt: "desc" }
     });
 

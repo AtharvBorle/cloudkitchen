@@ -19,6 +19,10 @@ import {
 import { fetchApi } from "@/lib/fetch-api";
 import PaginationControls from "@/components/seller/common/PaginationControls";
 import { sellerRoute } from "@/lib/portal-urls";
+import {
+  downloadRiderLedgerCsv,
+  filterRiderLedgerRows,
+} from "@/lib/export-rider-ledger-csv";
 
 export interface RiderProfileInfo {
   id?: string;
@@ -40,11 +44,19 @@ export interface CashCollectionBalanceInfo {
 export interface LedgerEntry {
   id: string;
   type: "Collection" | "Settlement" | "Adjustment" | string;
+  rawType?: string;
   description: string;
   amount: string;
+  rawAmount?: number;
   isPositive: boolean;
   dateTime: string;
   date?: string;
+  createdAt?: string | Date;
+  orderId?: string;
+  orderNumber?: string;
+  customerName?: string;
+  paymentMethod?: string;
+  status?: string;
 }
 
 export interface RiderSummaryItem {
@@ -213,49 +225,23 @@ export default function RiderSettlements({
     }
   };
 
-  // Date Filter States (From Date -> To Date)
+  // Date & Type Filter States (From Date -> To Date)
   const [fromDate, setFromDate] = useState<string>("");
   const [toDate, setToDate] = useState<string>("");
+  const [typeFilter, setTypeFilter] = useState<string>("ALL");
 
-  // Helper to extract YYYY-MM-DD from an entry
-  const getEntryDateString = (entry: LedgerEntry): string => {
-    if (entry.date) return entry.date;
-    const directDate = new Date(entry.dateTime);
-    if (!isNaN(directDate.getTime())) {
-      return directDate.toISOString().slice(0, 10);
-    }
-    const withYear = new Date(`${entry.dateTime}, ${new Date().getFullYear()}`);
-    if (!isNaN(withYear.getTime())) {
-      return withYear.toISOString().slice(0, 10);
-    }
-    return "";
-  };
-
-  // Filtered Ledger History by Date Range & Search Query
+  // Filtered Ledger History by Date Range, Type & Search Query
   const filteredLedger = useMemo(() => {
-    return currentLedger.filter((item) => {
-      const itemDateStr = getEntryDateString(item);
-
-      if (fromDate && itemDateStr && itemDateStr < fromDate) {
-        return false;
-      }
-      if (toDate && itemDateStr && itemDateStr > toDate) {
-        return false;
-      }
-
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
-        const matches =
-          item.description.toLowerCase().includes(q) ||
-          item.type.toLowerCase().includes(q) ||
-          item.amount.toLowerCase().includes(q) ||
-          item.dateTime.toLowerCase().includes(q);
-        if (!matches) return false;
-      }
-
-      return true;
-    });
-  }, [currentLedger, fromDate, toDate, searchQuery]);
+    return filterRiderLedgerRows(
+      currentLedger.map((item) => ({
+        ...item,
+        type: item.rawType || item.type,
+        amount: item.rawAmount !== undefined ? item.rawAmount : item.amount,
+        _orig: item,
+      })),
+      { fromDate, toDate, typeFilter, searchQuery }
+    ).map((r) => r._orig);
+  }, [currentLedger, fromDate, toDate, typeFilter, searchQuery]);
 
   // Pagination State for Ledger Table
   const [currentPage, setCurrentPage] = useState(1);
@@ -263,7 +249,7 @@ export default function RiderSettlements({
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [fromDate, toDate, searchQuery, currentLedger]);
+  }, [fromDate, toDate, typeFilter, searchQuery, currentLedger]);
 
   const paginatedLedger = useMemo(() => {
     if (pageSize === "All") return filteredLedger;
@@ -321,81 +307,34 @@ export default function RiderSettlements({
   const handleClearDateFilter = () => {
     setFromDate("");
     setToDate("");
+    setTypeFilter("ALL");
   };
 
-  // Download CSV Handler
+  // Download CSV Handler (canonical formula-safe format matching Web & Mobile)
   const handleDownloadCsv = () => {
-    const headers = [
-      "Entry ID",
-      "Date",
-      "Time",
-      "Transaction Type",
-      "Cash Flow",
-      "Amount (INR)",
-      "Description / Reference",
-      "Rider Name",
-      "Rider Phone",
-      "Vehicle Number"
-    ];
-
-    const rows = filteredLedger.map((item, index) => {
-      let datePart = "";
-      let timePart = "";
-      if (item.dateTime) {
-        const parts = item.dateTime.split(" ");
-        if (parts.length >= 2) {
-          datePart = parts[0];
-          timePart = parts.slice(1).join(" ");
-        } else {
-          datePart = item.dateTime;
-          timePart = "";
-        }
+    downloadRiderLedgerCsv(
+      filteredLedger.map((item) => ({
+        id: item.id,
+        orderId: item.orderId,
+        orderNumber: item.orderNumber,
+        createdAt: item.createdAt,
+        date: item.date,
+        dateTime: item.dateTime,
+        type: item.rawType || item.type,
+        amount: item.rawAmount !== undefined ? item.rawAmount : item.amount,
+        isPositive: item.isPositive,
+        customerName: item.customerName,
+        paymentMethod: item.paymentMethod,
+        description: item.description,
+        status: item.status || "COMPLETED",
+      })),
+      {
+        riderName: riderProfile?.name || "Rider",
+        riderPhone: riderProfile?.phone || "N/A",
+        vehicleNumber: riderProfile?.vehicleNumber || "N/A",
+        filenamePrefix: "rider_ledger",
       }
-
-      let cashFlow = item.isPositive ? "+ Inward (Collected from Customer)" : "- Outward (Remitted to Seller)";
-      if (item.type?.toLowerCase() === "adjustment") cashFlow = "Balance Adjustment";
-
-      const cleanId = item.id || `TX-${index + 1001}`;
-      const cleanType = item.type || "Transaction";
-      const cleanAmount = String(item.amount || "0").replace(/[^0-9.]/g, "");
-      const cleanDesc = (item.description || "").trim();
-      const riderName = riderProfile?.name || "Rider";
-      const riderPhone = riderProfile?.phone || "N/A";
-      const vehicleNumber = riderProfile?.vehicleNumber || "N/A";
-
-      return [
-        `"${cleanId.replace(/"/g, '""')}"`,
-        `"${datePart.replace(/"/g, '""')}"`,
-        `"${timePart.replace(/"/g, '""')}"`,
-        `"${cleanType.replace(/"/g, '""')}"`,
-        `"${cashFlow.replace(/"/g, '""')}"`,
-        `"${cleanAmount}"`,
-        `"${cleanDesc.replace(/"/g, '""')}"`,
-        `"${riderName.replace(/"/g, '""')}"`,
-        `"${riderPhone.replace(/"/g, '""')}"`,
-        `"${vehicleNumber.replace(/"/g, '""')}"`,
-      ];
-    });
-
-    const csvContent = "\uFEFF" + [
-      headers.map(h => `"${h.replace(/"/g, '""')}"`).join(","),
-      ...rows.map((e) => e.join(","))
-    ].join("\r\n");
-
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.setAttribute("href", url);
-    const safeRiderName = (riderProfile?.name || "rider").toLowerCase().replace(/[^a-z0-9]/g, "_");
-    const dateStr = new Date().toISOString().slice(0, 10);
-    link.setAttribute(
-      "download",
-      `rider_ledger_${safeRiderName}_${dateStr}.csv`
     );
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
   };
 
   // Render badge based on ledger entry type
@@ -1057,8 +996,32 @@ export default function RiderSettlements({
                 </div>
               </div>
 
+              {/* Transaction Type Filter */}
+              <select
+                aria-label="Filter by transaction type"
+                value={typeFilter}
+                onChange={(e) => setTypeFilter(e.target.value)}
+                style={{
+                  border: "1px solid #CBD5E1",
+                  borderRadius: "6px",
+                  padding: "4px 8px",
+                  fontSize: "12px",
+                  color: "#334155",
+                  backgroundColor: "#FFFFFF",
+                  fontFamily: "var(--font-poppins), 'Poppins', sans-serif",
+                  cursor: "pointer",
+                  height: "32px",
+                  boxSizing: "border-box",
+                }}
+              >
+                <option value="ALL">All Types</option>
+                <option value="COD_COLLECTION">Cash Collection</option>
+                <option value="SETTLEMENT">Settlement</option>
+                <option value="ADJUSTMENT">Adjustment</option>
+              </select>
+
               {/* Reset/Clear Filter Button */}
-              {(fromDate || toDate) && (
+              {(fromDate || toDate || typeFilter !== "ALL") && (
                 <button
                   type="button"
                   onClick={handleClearDateFilter}
@@ -1077,10 +1040,10 @@ export default function RiderSettlements({
                     transition: "all 0.15s ease",
                   }}
                   className="clear-date-filter-btn"
-                  title="Clear date filter"
+                  title="Clear filters"
                 >
                   <X size={13} color="#EF4444" />
-                  <span>Reset date filter</span>
+                  <span>Reset filters</span>
                 </button>
               )}
             </div>
