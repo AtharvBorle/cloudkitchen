@@ -18,6 +18,7 @@ import {
 import ResponsiveNavMenu from "../../nav/ResponsiveNavMenu";
 import { fetchApi } from "@/lib/fetch-api";
 import SellerReadinessChecklist from "../../readiness/SellerReadinessChecklist";
+import PaginationControls from "@/components/seller/common/PaginationControls";
 import styles from "./ResponsiveSellerDashboard.module.css";
 
 import { useSellerProfile, isGenericFallbackName } from "@/hooks/useSellerProfile";
@@ -164,6 +165,8 @@ export const ResponsiveSellerDashboard: React.FC<ResponsiveSellerDashboardProps>
   };
 
   const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number | "All">(5);
 
   const [statusData, setStatusData] = useState<any>(null);
 
@@ -192,6 +195,29 @@ export const ResponsiveSellerDashboard: React.FC<ResponsiveSellerDashboardProps>
         (order.status || "").toLowerCase().includes(q)
     );
   }, [recentOrders, searchQuery]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, effectiveFrom, effectiveTo]);
+
+  const totalOrderPages = useMemo(() => {
+    if (pageSize === "All") return 1;
+    const size = Number(pageSize) || 5;
+    return Math.max(1, Math.ceil(displayedRecentOrders.length / size));
+  }, [displayedRecentOrders.length, pageSize]);
+
+  useEffect(() => {
+    if (currentPage > totalOrderPages) {
+      setCurrentPage(totalOrderPages);
+    }
+  }, [currentPage, totalOrderPages]);
+
+  const paginatedRecentOrders = useMemo(() => {
+    if (pageSize === "All") return displayedRecentOrders;
+    const size = Number(pageSize) || 5;
+    const start = (currentPage - 1) * size;
+    return displayedRecentOrders.slice(start, start + size);
+  }, [displayedRecentOrders, currentPage, pageSize]);
 
   return (
     <div className={styles.screenWrapper}>
@@ -578,7 +604,7 @@ export const ResponsiveSellerDashboard: React.FC<ResponsiveSellerDashboardProps>
                 )}
               </div>
             ) : (
-              displayedRecentOrders.map((order) => {
+              paginatedRecentOrders.map((order) => {
                 const badgeClass = getStatusBadgeStyle(order.status);
                 const cardContent = (
                   <>
@@ -630,6 +656,31 @@ export const ResponsiveSellerDashboard: React.FC<ResponsiveSellerDashboardProps>
               })
             )}
           </section>
+
+          {displayedRecentOrders.length > 0 && (
+            <div
+              style={{
+                marginTop: "10px",
+                backgroundColor: "#FFFFFF",
+                border: "1px solid #E2E8F0",
+                borderRadius: "12px",
+                overflow: "visible",
+              }}
+            >
+              <PaginationControls
+                currentPage={currentPage}
+                totalItems={displayedRecentOrders.length}
+                pageSize={pageSize}
+                onPageChange={setCurrentPage}
+                onPageSizeChange={(newSize) => {
+                  setPageSize(newSize);
+                  setCurrentPage(1);
+                }}
+                itemLabel="orders"
+                pageSizeOptions={[5, 10, 20, "All"]}
+              />
+            </div>
+          )}
             </>
           )}
         </main>

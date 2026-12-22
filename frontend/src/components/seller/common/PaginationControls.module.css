@@ -319,6 +319,7 @@
   .pageNavList {
     width: 100%;
     justify-content: center;
+    flex-wrap: wrap;
     order: 2;
   }
 
