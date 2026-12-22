@@ -45,10 +45,14 @@ export interface ResponsiveCashHandoverProps {
   riderVehicleNumber?: string;
   riderInitials?: string;
   totalCash?: string;
+  pendingAmount?: number;
   ordersCount?: number;
   orders?: CashOrderLine[];
   transactions?: RiderLedgerCsvRowInput[];
   showReportDiscrepancy?: boolean;
+  isConfirming?: boolean;
+  isConfirmed?: boolean;
+  feedbackMessage?: { type: "success" | "error"; message: string } | null;
   onConfirmReceipt?: () => void;
   onReportDiscrepancy?: () => void;
   onBack?: () => void;
@@ -62,10 +66,14 @@ export const ResponsiveCashHandover: React.FC<ResponsiveCashHandoverProps> = ({
   riderVehicleNumber = "N/A",
   riderInitials = "RD",
   totalCash = "₹0",
+  pendingAmount,
   ordersCount = 0,
   orders = DEFAULT_ORDERS,
   transactions,
   showReportDiscrepancy = false,
+  isConfirming = false,
+  isConfirmed = false,
+  feedbackMessage = null,
   onConfirmReceipt,
   onReportDiscrepancy,
   onBack,
@@ -74,6 +82,12 @@ export const ResponsiveCashHandover: React.FC<ResponsiveCashHandoverProps> = ({
   const [isChecked, setIsChecked] = useState(true);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isReporting, setIsReporting] = useState(false);
+
+  const numericTotalCash =
+    pendingAmount !== undefined
+      ? pendingAmount
+      : parseFloat(String(totalCash || "0").replace(/[^0-9.]/g, "")) || 0;
+  const isSettled = isConfirmed || numericTotalCash <= 0;
 
   // Filter States for Mobile Ledger & CSV Export
   const [fromDate, setFromDate] = useState("");
@@ -152,7 +166,7 @@ export const ResponsiveCashHandover: React.FC<ResponsiveCashHandoverProps> = ({
   };
 
   const handleConfirm = () => {
-    if (!isChecked) return;
+    if (!isChecked || isConfirming || isSettled) return;
     if (onConfirmReceipt) {
       onConfirmReceipt();
     } else {
@@ -262,15 +276,66 @@ export const ResponsiveCashHandover: React.FC<ResponsiveCashHandoverProps> = ({
             <div className={styles.avatarCircle}>{riderInitials}</div>
             <div className={styles.riderInfo}>
               <h2 className={styles.riderName}>{riderName}</h2>
-              <p className={styles.riderSubtext}>is handing over cash</p>
+              <p className={styles.riderSubtext}>
+                {isSettled ? "All cash handovers settled" : "is handing over cash"}
+              </p>
             </div>
           </section>
 
           {/* Highlight Cash Banner */}
-          <section className={styles.highlightBanner}>
-            <h3 className={styles.amountTitle}>{totalCash}</h3>
-            <p className={styles.ordersCountText}>{ordersCount} Orders Total</p>
+          <section
+            className={styles.highlightBanner}
+            style={
+              isSettled
+                ? {
+                    background: "linear-gradient(135deg, #ECFDF5 0%, #D1FAE5 100%)",
+                    borderColor: "#86EFAC",
+                  }
+                : undefined
+            }
+          >
+            <h3
+              className={styles.amountTitle}
+              style={isSettled ? { color: "#15803D" } : undefined}
+            >
+              {totalCash}
+            </h3>
+            <p
+              className={styles.ordersCountText}
+              style={isSettled ? { color: "#166534" } : undefined}
+            >
+              {isSettled
+                ? "Completed • No Pending Cash"
+                : `Pending Handover • ${ordersCount} ${ordersCount === 1 ? "Order" : "Orders"} Total`}
+            </p>
           </section>
+
+          {/* Confirmation Feedback Banner */}
+          {feedbackMessage && (
+            <div
+              role="status"
+              style={{
+                display: "flex",
+                alignItems: "flex-start",
+                gap: "10px",
+                padding: "12px 14px",
+                borderRadius: "12px",
+                backgroundColor: feedbackMessage.type === "success" ? "#ECFDF5" : "#FEF2F2",
+                border: `1px solid ${feedbackMessage.type === "success" ? "#86EFAC" : "#FECACA"}`,
+                color: feedbackMessage.type === "success" ? "#166534" : "#991B1B",
+                fontSize: "13px",
+                fontWeight: 600,
+                lineHeight: 1.4,
+              }}
+            >
+              {feedbackMessage.type === "success" ? (
+                <CheckCircle2 size={18} style={{ flexShrink: 0, marginTop: "1px" }} />
+              ) : (
+                <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: "1px" }} />
+              )}
+              <span>{feedbackMessage.message}</span>
+            </div>
+          )}
 
           {/* Orders Breakdown */}
           <section className={styles.breakdownSection}>
@@ -431,40 +496,68 @@ export const ResponsiveCashHandover: React.FC<ResponsiveCashHandoverProps> = ({
             </div>
           </section>
 
-          {/* Confirmation Checkbox Card */}
-          <div
-            className={styles.checkboxCard}
-            onClick={() => setIsChecked((prev) => !prev)}
-            role="checkbox"
-            aria-checked={isChecked}
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                setIsChecked((prev) => !prev);
-              }
-            }}
-          >
+          {/* Confirmation Controls (Hidden once settled to prevent duplicate confirmations) */}
+          {isSettled ? (
             <div
-              className={`${styles.checkboxBox} ${
-                !isChecked ? styles.checkboxBoxUnchecked : ""
-              }`}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "8px",
+                padding: "14px 16px",
+                borderRadius: "14px",
+                backgroundColor: "#ECFDF5",
+                border: "1px solid #86EFAC",
+                color: "#15803D",
+                fontSize: "14px",
+                fontWeight: 700,
+              }}
             >
-              {isChecked && <Check size={14} strokeWidth={3.2} />}
+              <CheckCircle2 size={18} />
+              <span>Cash Handover Completed</span>
             </div>
-            <span className={styles.checkboxLabel}>
-              I confirm I have received {totalCash} in cash
-            </span>
-          </div>
+          ) : (
+            <>
+              {/* Confirmation Checkbox Card */}
+              <div
+                className={styles.checkboxCard}
+                onClick={() => {
+                  if (!isConfirming) setIsChecked((prev) => !prev);
+                }}
+                role="checkbox"
+                aria-checked={isChecked}
+                aria-disabled={isConfirming}
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (!isConfirming && (e.key === "Enter" || e.key === " ")) {
+                    setIsChecked((prev) => !prev);
+                  }
+                }}
+                style={isConfirming ? { opacity: 0.65, pointerEvents: "none" } : undefined}
+              >
+                <div
+                  className={`${styles.checkboxBox} ${
+                    !isChecked ? styles.checkboxBoxUnchecked : ""
+                  }`}
+                >
+                  {isChecked && <Check size={14} strokeWidth={3.2} />}
+                </div>
+                <span className={styles.checkboxLabel}>
+                  I confirm I have received {totalCash} in cash
+                </span>
+              </div>
 
-          {/* Confirm Receipt Action */}
-          <button
-            type="button"
-            className={styles.confirmReceiptBtn}
-            disabled={!isChecked}
-            onClick={handleConfirm}
-          >
-            Confirm Receipt
-          </button>
+              {/* Confirm Receipt Action */}
+              <button
+                type="button"
+                className={styles.confirmReceiptBtn}
+                disabled={!isChecked || isConfirming}
+                onClick={handleConfirm}
+              >
+                {isConfirming ? "Confirming Receipt..." : "Confirm Receipt"}
+              </button>
+            </>
+          )}
 
           {/* Report Discrepancy & Export Actions */}
           {(showReportDiscrepancy || orders.length > 0) && (
