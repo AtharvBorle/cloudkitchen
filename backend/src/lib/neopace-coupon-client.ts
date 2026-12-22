@@ -38,7 +38,10 @@ export interface NeoPaceIssuedCoupon {
   code: string;
   discount_type: string;
   discount_value: number;
+  discount_label?: string | null;
   target_platform_slug: string;
+  target_platform_name?: string | null;
+  target_platform_url?: string | null;
   max_uses?: number | null;
   expires_at?: string | null;
 }

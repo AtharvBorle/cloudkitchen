@@ -124,35 +124,52 @@ function CashHandoverContent() {
     if (!transactions || transactions.length === 0) {
       return [];
     }
-    const collectionTxs = transactions.filter(
-      (tx: any) => tx.type !== "SETTLEMENT" && (tx.amount > 0 || tx.orderId)
-    );
-    if (collectionTxs.length === 0) {
-      return [];
-    }
-    return collectionTxs.map((tx: any, idx: number) => {
-      const amt = Math.abs(tx.amount || 0);
-      const orderNum = tx.order?.orderNumber
+    return transactions.map((tx: any, idx: number) => {
+      const txType = String(tx.type || "COD_COLLECTION").toUpperCase();
+      const isSettlement = txType === "SETTLEMENT";
+      const isAdjustment = txType === "ADJUSTMENT";
+      const rawNum = Number(tx.amount || 0);
+      const amt = Math.abs(rawNum);
+      const isOutward = isSettlement || (isAdjustment && rawNum < 0);
+
+      const orderRef = tx.order?.orderNumber
         ? `#${tx.order.orderNumber}`
-        : tx.description?.match(/#[A-Za-z0-9-]+/)?.[0] || `#ORD-${idx + 101}`;
+        : tx.orderId
+          ? `#${String(tx.orderId).slice(0, 8)}`
+          : tx.description?.match(/#[A-Za-z0-9-]+/)?.[0] ||
+            (isSettlement ? "Settlement" : isAdjustment ? "Adjustment" : `#ORD-${idx + 101}`);
+
       const custName = extractCustomerNameFromTx(tx);
       const payMethod = extractPaymentMethodFromTx(tx);
+      const displayLabel = isSettlement
+        ? (tx.description?.trim() || "Cash Handover to Owner")
+        : isAdjustment
+          ? (tx.description?.trim() || "Balance Adjustment")
+          : custName === "N/A"
+            ? "Customer"
+            : custName;
+
       return {
         id: tx.id || String(idx),
         orderId: tx.orderId || tx.order?.id || undefined,
-        orderNumber: orderNum,
-        customerName: custName === "N/A" ? "Customer" : custName,
+        orderNumber: orderRef,
+        customerName: displayLabel,
         rawCustomerName: custName,
         paymentMethod: payMethod,
-        amount: `₹${amt.toLocaleString("en-IN")}`,
-        rawAmount: tx.type === "SETTLEMENT" ? -amt : amt,
-        type: tx.type || "COD_COLLECTION",
+        amount: `${isOutward ? "-" : "+"}₹${amt.toLocaleString("en-IN")}`,
+        rawAmount: isOutward ? -amt : amt,
+        type: txType,
         description: tx.description || "",
         status: String(tx.status || "COMPLETED").toUpperCase(),
         createdAt: tx.createdAt || undefined,
       };
     });
   }, [transactions]);
+
+  const collectionOrdersCount = React.useMemo(
+    () => cashOrders.filter((o) => o.type !== "SETTLEMENT" && o.type !== "ADJUSTMENT").length,
+    [cashOrders]
+  );
 
   // Always show actual pending cash balance (₹0 once settled — never fall back to historical order sums!)
   const pendingBalance = Math.max(0, Number(rider?.outstandingBalance ?? 0));
@@ -174,7 +191,7 @@ function CashHandoverContent() {
       }
       totalCash={`₹${pendingBalance.toLocaleString("en-IN")}`}
       pendingAmount={pendingBalance}
-      ordersCount={cashOrders.length}
+      ordersCount={collectionOrdersCount}
       orders={cashOrders}
       transactions={transactions}
       isConfirming={isConfirming}
