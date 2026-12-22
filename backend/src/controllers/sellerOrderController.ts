@@ -8,6 +8,7 @@ import { autoCancelExpiredOrders, cancelExpiredOrder, isOrderExpired, revertCoup
 import { enrichOrderWithEta, getOrInitOrderTimer } from "@/lib/order-eta";
 import { revalidateTag } from "next/cache";
 import { sendOrderStatusNotification } from "@/lib/emailService";
+import { emitAndSaveOrderPurchaseEvent } from "@/lib/neopace-coupon-client";
 
 export const getSellerOrders = async () => {
     const session = await getAuthSession();
@@ -381,6 +382,13 @@ export const updateSellerOrder = async (req: Request, orderId: string) => {
         emitSellerDashboardRefresh(sellerProfile.id);
     } catch (e) {
         console.error("Realtime event emission error in seller update:", e);
+    }
+
+    if (status === "DELIVERED" && existingOrder.status !== "DELIVERED") {
+        // Non-blocking purchase event emission to NeoPace Coupon Engine (COD completion)
+        emitAndSaveOrderPurchaseEvent(targetOrderId).catch((err) => {
+            console.error("[NeoPace] Background seller delivery event failed:", err);
+        });
     }
 
     // Send order status update email asynchronously (failsafe)

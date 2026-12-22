@@ -5,6 +5,11 @@ import { uploadImage } from "@/lib/upload";
 import { getCategoryExpiries } from "@/lib/subscription";
 import { revalidateTag } from "next/cache";
 import { emitMenuUpdated } from "@/lib/realtime-events";
+import {
+    deleteCatalogItem,
+    mapFoodItemToNeoPaceCatalogItem,
+    syncCatalogItems,
+} from "@/lib/neopace-coupon-client";
 
 const MAX_DISH_DESCRIPTION_WORDS = 50;
 
@@ -397,7 +402,16 @@ export const createMenuItem = async (req: Request) => {
             addons: addonsStr,
             foodCategoryId: foodCategoryId || null,
             foodSubCategoryId: foodSubCategoryId || null
+        },
+        include: {
+            foodCategory: { select: { name: true } },
+            category: { select: { name: true } }
         }
+    });
+
+    // Non-blocking catalog sync to NeoPace Coupon & Offers Engine
+    syncCatalogItems([mapFoodItemToNeoPaceCatalogItem(foodItem)], false).catch((err) => {
+        console.error("[NeoPace] Background create sync failed:", err);
     });
 
     try {
@@ -606,7 +620,16 @@ export const updateMenuItem = async (req: Request, id: string) => {
 
     const updatedItem = await db.foodItem.update({
         where: { id },
-        data: dataToUpdate
+        data: dataToUpdate,
+        include: {
+            foodCategory: { select: { name: true } },
+            category: { select: { name: true } }
+        }
+    });
+
+    // Non-blocking catalog sync to NeoPace Coupon & Offers Engine
+    syncCatalogItems([mapFoodItemToNeoPaceCatalogItem(updatedItem)], false).catch((err) => {
+        console.error("[NeoPace] Background update sync failed:", err);
     });
 
     try {
@@ -645,6 +668,11 @@ export const deleteMenuItem = async (id: string) => {
 
     await db.foodItem.delete({
         where: { id }
+    });
+
+    // Non-blocking catalog delete in NeoPace Coupon & Offers Engine
+    deleteCatalogItem(id).catch((err) => {
+        console.error("[NeoPace] Background delete sync failed:", err);
     });
 
     try {

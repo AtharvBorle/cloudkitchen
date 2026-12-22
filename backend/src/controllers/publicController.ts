@@ -3,6 +3,14 @@ import { unstable_cache } from "next/cache";
 import { getPincodeCoordinates } from "@/lib/geo-distance";
 import { ApiError } from "@/lib/api-error";
 import { getAuthSession } from "@/lib/auth";
+import {
+    isCrossPlatformCouponCode,
+    NeoPaceApiError,
+    normalizeMobile,
+    resolveFoodItemCategoryName,
+    toMinorUnits,
+    validateXpCoupon,
+} from "@/lib/neopace-coupon-client";
 
 export const getPublicCategories = unstable_cache(
     async () => {
@@ -513,13 +521,111 @@ export const getPublicPopupBanners = (sellerId: string | null) => unstable_cache
 
 export const validateCouponForCart = async (req: Request) => {
     const body = await req.json();
-    const { code, sellerId, subtotal = 0, items = [], userId } = body;
+    const { code, sellerId, subtotal = 0, items = [], userId, customerPhone, phone, hasNativeDiscount = false } = body;
 
     if (!code || typeof code !== "string" || !code.trim()) {
         throw new ApiError("Please enter a valid coupon code.", 400);
     }
 
     const cleanCode = code.trim().toUpperCase();
+
+    // PART 4.1 — Route XP-* cross-platform coupons to external NeoPace engine; leave native logic 100% intact.
+    if (isCrossPlatformCouponCode(cleanCode)) {
+        let canonicalUserId = normalizeMobile(customerPhone || phone);
+
+        if ((!canonicalUserId || canonicalUserId.length < 10) && userId) {
+            const dbUser = await db.user
+                .findUnique({ where: { id: String(userId) }, select: { phone: true } })
+                .catch(() => null);
+            canonicalUserId = normalizeMobile(dbUser?.phone);
+        }
+
+        if (!canonicalUserId || canonicalUserId.length < 10) {
+            const session = await getAuthSession().catch(() => null);
+            if (session?.user?.id) {
+                const dbUser = await db.user
+                    .findUnique({ where: { id: session.user.id }, select: { phone: true } })
+                    .catch(() => null);
+                canonicalUserId = normalizeMobile(dbUser?.phone);
+            }
+        }
+
+        if (!canonicalUserId || canonicalUserId.length < 10) {
+            throw new ApiError(
+                "Please enter a valid 10-digit mobile number or log in with a linked mobile number to apply this cross-platform coupon.",
+                400
+            );
+        }
+
+        const rawItems: any[] = Array.isArray(items) ? items : [];
+        const foodItemIds = Array.from(
+            new Set(
+                rawItems
+                    .map((it) => {
+                        const raw = String(it.foodItemId || it.id || "");
+                        return raw.includes("_") ? raw.split("_")[0] : raw;
+                    })
+                    .filter(Boolean)
+            )
+        );
+
+        const dbFoodItems = foodItemIds.length
+            ? await db.foodItem
+                  .findMany({
+                      where: { id: { in: foodItemIds } },
+                      include: {
+                          foodCategory: { select: { name: true } },
+                          category: { select: { name: true } },
+                      },
+                  })
+                  .catch(() => [])
+            : [];
+        const foodItemMap = new Map<string, any>();
+        dbFoodItems.forEach((fi) => foodItemMap.set(fi.id, fi));
+
+        const cartItems = rawItems.map((it) => {
+            const rawId = String(it.foodItemId || it.id || "");
+            const baseId = rawId.includes("_") ? rawId.split("_")[0] : rawId;
+            const dbItem = foodItemMap.get(baseId);
+            const qty = Math.max(1, Math.floor(Number(it.quantity || it.qty || 1)));
+            const unitPrice = Number(it.price ?? dbItem?.price ?? 0);
+            return {
+                external_item_id: baseId || rawId || "unknown",
+                category: dbItem ? resolveFoodItemCategoryName(dbItem) : resolveFoodItemCategoryName(it),
+                unit_price_minor: toMinorUnits(unitPrice),
+                quantity: qty,
+            };
+        });
+
+        try {
+            const xpRes = await validateXpCoupon({
+                code: cleanCode,
+                canonical_user_id: canonicalUserId,
+                has_native_discount: Boolean(hasNativeDiscount),
+                cart_items: cartItems,
+            });
+            const discountInRupees = Math.round((xpRes.discountAmountMinor / 100) * 100) / 100;
+            return {
+                id: cleanCode,
+                code: cleanCode,
+                isCrossPlatform: true,
+                discountType: "FLAT",
+                discountAmount: discountInRupees,
+                discountAmountMinor: xpRes.discountAmountMinor,
+                discountPercentage: 0,
+                calculatedDiscount: discountInRupees,
+                remainingUses: xpRes.remainingUses,
+                appliesTo: "ALL",
+                message: `Cross-platform coupon "${cleanCode}" applied! Saved ₹${discountInRupees.toLocaleString("en-IN")}.`,
+            };
+        } catch (err: any) {
+            if (err instanceof NeoPaceApiError) {
+                throw new ApiError(err.message, err.statusCode >= 400 && err.statusCode < 600 ? err.statusCode : 400);
+            }
+            throw new ApiError(err?.message || `Failed to validate coupon "${cleanCode}".`, 400);
+        }
+    }
+
     if (cleanCode.length > 20) {
         throw new ApiError("Coupon code cannot exceed 20 characters.", 400);
     }
