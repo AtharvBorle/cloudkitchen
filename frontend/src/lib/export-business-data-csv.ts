@@ -247,6 +247,6 @@ export function convertBusinessDataToCSV(data: any): string {
     addLine("No active subscription records found");
   }
 
-  // Prepend UTF-8 BOM so Excel/Sheets opens with proper UTF-8 character encoding
-  return "\uFEFF" + rows.join("\r\n");
+  // Return clean UTF-8 CSV without BOM bytes so mobile spreadsheet apps do not display mojibake in header 1
+  return rows.join("\r\n");
 }

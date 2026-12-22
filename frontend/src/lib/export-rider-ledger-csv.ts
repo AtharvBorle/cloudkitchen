@@ -5,7 +5,8 @@
  *  - Rider Web Panel (Wallet Transaction Logs)
  *  - Admin / Superadmin Panel (Delivery Staff & Wallets)
  *
- * Guarantees identical headers, field order, data mapping, UTF-8 BOM,
+ * Guarantees identical headers, field order, data mapping, clean UTF-8 encoding
+ * (without BOM prefix bytes that render as "ï»¿" in mobile spreadsheet apps),
  * Excel formula-injection protection (no #NAME? errors), and text-formatted
  * phone numbers (no scientific notation like 9.87654E+09).
  */
@@ -369,7 +370,8 @@ function parseNumericAmount(raw: number | string | null | undefined): number {
 }
 
 /**
- * Generates the canonical UTF-8 BOM CSV string for a rider's ledger entries.
+ * Generates the canonical UTF-8 CSV string (without BOM bytes so mobile
+ * spreadsheet apps render the first header "Entry ID" cleanly with zero mojibake).
  */
 export function buildRiderLedgerCsv(
   entries: RiderLedgerCsvRowInput[],
@@ -428,7 +430,7 @@ export function buildRiderLedgerCsv(
     ].join(",");
   });
 
-  return "\uFEFF" + [headerLine, ...dataLines].join("\r\n");
+  return [headerLine, ...dataLines].join("\r\n");
 }
 
 /**
