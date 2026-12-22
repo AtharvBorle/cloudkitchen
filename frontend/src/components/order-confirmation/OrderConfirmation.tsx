@@ -71,7 +71,10 @@ interface ConfirmedOrderData {
     code: string;
     discount_type?: string;
     discount_value?: number;
+    discount_label?: string | null;
     target_platform_slug?: string;
+    target_platform_name?: string | null;
+    target_platform_url?: string | null;
     max_uses?: number | null;
     expires_at?: string | null;
   }>;
@@ -958,57 +961,93 @@ export default function OrderConfirmation({ orderIdProp }: OrderConfirmationProp
                     </p>
                   </div>
                   <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                    {orderData.issuedCoupons.map((cpn, idx) => (
-                      <div
-                        key={`${cpn.code}-${idx}`}
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          gap: "10px",
-                          backgroundColor: "#FFFFFF",
-                          border: "1px dashed #EA580C",
-                          borderRadius: "10px",
-                          padding: "10px 12px",
-                          flexWrap: "wrap",
-                        }}
-                      >
-                        <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                          <span style={{ fontSize: "0.95rem", fontWeight: 800, color: "#EA580C", letterSpacing: "0.04em" }}>
-                            {cpn.code}
-                          </span>
-                          <span style={{ fontSize: "0.75rem", color: "#475569" }}>
-                            {cpn.discount_type?.toUpperCase() === "PERCENTAGE"
-                              ? `${cpn.discount_value}% OFF`
-                              : cpn.discount_value
-                                ? `₹${cpn.discount_value} OFF`
-                                : "Special Offer"}
-                            {cpn.target_platform_slug ? ` on ${cpn.target_platform_slug}` : ""}
-                            {cpn.expires_at ? ` • Expires ${new Date(cpn.expires_at).toLocaleDateString("en-IN")}` : ""}
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (typeof navigator !== "undefined" && navigator.clipboard) {
-                              navigator.clipboard.writeText(cpn.code).catch(() => {});
-                            }
-                          }}
+                    {orderData.issuedCoupons.map((cpn, idx) => {
+                      const dtype = String(cpn.discount_type || "").toUpperCase();
+                      const discountText = cpn.discount_label?.trim()
+                        ? cpn.discount_label.trim()
+                        : dtype === "PERCENT"
+                          ? `${cpn.discount_value}% OFF`
+                          : dtype === "FIXED_AMOUNT"
+                            ? `₹${Number(cpn.discount_value || 0) / 100} OFF`
+                            : "Special Offer";
+                      const platformLabel = cpn.target_platform_name || cpn.target_platform_slug || "";
+                      const safePlatformUrl =
+                        cpn.target_platform_url && /^https?:\/\//i.test(cpn.target_platform_url.trim())
+                          ? cpn.target_platform_url.trim()
+                          : null;
+
+                      return (
+                        <div
+                          key={`${cpn.code}-${idx}`}
                           style={{
-                            padding: "6px 12px",
-                            borderRadius: "8px",
-                            border: "1px solid #EA580C",
-                            backgroundColor: "#FFF7ED",
-                            color: "#EA580C",
-                            fontSize: "0.75rem",
-                            fontWeight: 700,
-                            cursor: "pointer",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            gap: "10px",
+                            backgroundColor: "#FFFFFF",
+                            border: "1px dashed #EA580C",
+                            borderRadius: "10px",
+                            padding: "10px 12px",
+                            flexWrap: "wrap",
                           }}
                         >
-                          Copy Code
-                        </button>
-                      </div>
-                    ))}
+                          <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+                            <span style={{ fontSize: "0.95rem", fontWeight: 800, color: "#EA580C", letterSpacing: "0.04em" }}>
+                              {cpn.code}
+                            </span>
+                            <span style={{ fontSize: "0.75rem", color: "#475569" }}>
+                              {discountText}
+                              {platformLabel ? ` on ${platformLabel}` : ""}
+                              {cpn.expires_at ? ` • Expires ${new Date(cpn.expires_at).toLocaleDateString("en-IN")}` : ""}
+                            </span>
+                          </div>
+                          <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (typeof navigator !== "undefined" && navigator.clipboard) {
+                                  navigator.clipboard.writeText(cpn.code).catch(() => {});
+                                }
+                              }}
+                              style={{
+                                padding: "6px 12px",
+                                borderRadius: "8px",
+                                border: "1px solid #EA580C",
+                                backgroundColor: "#FFF7ED",
+                                color: "#EA580C",
+                                fontSize: "0.75rem",
+                                fontWeight: 700,
+                                cursor: "pointer",
+                              }}
+                            >
+                              Copy Code
+                            </button>
+                            {safePlatformUrl && (
+                              <a
+                                href={safePlatformUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                style={{
+                                  padding: "6px 12px",
+                                  borderRadius: "8px",
+                                  border: "1px solid #EA580C",
+                                  backgroundColor: "#EA580C",
+                                  color: "#FFFFFF",
+                                  fontSize: "0.75rem",
+                                  fontWeight: 700,
+                                  textDecoration: "none",
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  whiteSpace: "nowrap",
+                                }}
+                              >
+                                Visit {platformLabel || "Store"} →
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               </section>
