@@ -12,6 +12,7 @@ import {
   clearAllFavourites,
   getFavouriteItems,
   removeFavouriteItem,
+  syncFavouritesFromBackend,
 } from "@/lib/favourites";
 
 export default function FavouritesPage() {
@@ -26,6 +27,7 @@ export default function FavouritesPage() {
   useEffect(() => {
     setIsMounted(true);
     loadItems();
+    syncFavouritesFromBackend(true);
 
     const handleUpdate = () => loadItems();
     window.addEventListener(FAVOURITES_UPDATED_EVENT, handleUpdate);

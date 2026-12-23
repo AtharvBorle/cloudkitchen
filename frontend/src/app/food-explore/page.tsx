@@ -9,6 +9,7 @@ import { useLocation } from "@/components/location-provider";
 import {
   FAVOURITES_UPDATED_EVENT,
   getFavouriteIdsMap,
+  syncFavouritesFromBackend,
   toggleFavouriteItem,
 } from "@/lib/favourites";
 import { useCart, generateCartItemId, AddonItem } from "@/context/CartContext";
@@ -433,6 +434,7 @@ function FoodExploreContent() {
   React.useEffect(() => {
     const sync = () => setFavorites(getFavouriteIdsMap());
     sync();
+    syncFavouritesFromBackend();
     window.addEventListener(FAVOURITES_UPDATED_EVENT, sync);
     window.addEventListener("storage", sync);
     return () => {
