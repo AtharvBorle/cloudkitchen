@@ -83,7 +83,7 @@ async function writeUserFavourites(userId: string, items: StoredFavouriteItem[])
   const cleaned = deduplicateItems(items);
   await db.systemSettings.upsert({
     where: { key },
-    create: { key, value: JSON.stringify(cleaned) },
+    create: { id: key, key, value: JSON.stringify(cleaned) },
     update: { value: JSON.stringify(cleaned) },
   });
   return cleaned;

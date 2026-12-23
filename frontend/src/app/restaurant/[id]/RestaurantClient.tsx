@@ -53,9 +53,9 @@ export default function RestaurantClient({ kitchenId }: RestaurantClientProps) {
   const [isSubscribeModalOpen, setIsSubscribeModalOpen] = useState(false);
   const [activeSubscribedPlanIds, setActiveSubscribedPlanIds] = useState<Set<string>>(new Set());
 
-  // Fetch active subscriptions for current logged-in user to prevent duplicate subscriptions
+  // Fetch active subscriptions only if this restaurant exposes active meal plans
   useEffect(() => {
-    if (!session?.user) return;
+    if (!session?.user || subscriptionPlans.length === 0) return;
     fetchApi("/api/user/meal-subscriptions")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
@@ -74,7 +74,7 @@ export default function RestaurantClient({ kitchenId }: RestaurantClientProps) {
         }
       })
       .catch(() => {});
-  }, [session]);
+  }, [session, subscriptionPlans.length]);
 
   
   // User active location coordinates
