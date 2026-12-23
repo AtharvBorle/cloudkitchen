@@ -678,24 +678,26 @@ export default function MyOrdersView() {
         }
       }
 
-      // 2. Fetch Room Bookings
-      const bookRes = await fetchApi("/api/user/bookings");
-      if (bookRes.ok) {
-        const bData = await bookRes.json();
-        const bList = bData.data || bData || [];
-        if (Array.isArray(bList)) {
-          const mappedBookings = bList.map(parseBookingFromDb);
-          setBookings(mappedBookings);
-          setSelectedBooking((prev) => {
-            if (!prev && mappedBookings.length > 0) {
-              return mappedBookings[0];
-            }
-            if (prev) {
-              const updated = mappedBookings.find((b) => b.id === prev.id);
-              return updated || prev;
-            }
-            return mappedBookings[0] || null;
-          });
+      // 2. Fetch Room Bookings only when Room module is enabled
+      if (isRoomEnabled) {
+        const bookRes = await fetchApi("/api/user/bookings");
+        if (bookRes.ok) {
+          const bData = await bookRes.json();
+          const bList = bData.data || bData || [];
+          if (Array.isArray(bList)) {
+            const mappedBookings = bList.map(parseBookingFromDb);
+            setBookings(mappedBookings);
+            setSelectedBooking((prev) => {
+              if (!prev && mappedBookings.length > 0) {
+                return mappedBookings[0];
+              }
+              if (prev) {
+                const updated = mappedBookings.find((b) => b.id === prev.id);
+                return updated || prev;
+              }
+              return mappedBookings[0] || null;
+            });
+          }
         }
       }
     } catch (err) {
