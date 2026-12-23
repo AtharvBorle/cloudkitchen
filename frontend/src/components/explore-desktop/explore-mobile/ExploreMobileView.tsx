@@ -771,7 +771,6 @@ export const ExploreMobileView: React.FC = () => {
         <section className={styles.featuredSection}>
           <div className={styles.sectionHeader}>
             <h2 className={styles.sectionTitle}>Featured Collections</h2>
-            <Link href="/explore-desktop" className={styles.seeAllLink}>See all</Link>
           </div>
 
           <div className={styles.collectionsGrid}>
