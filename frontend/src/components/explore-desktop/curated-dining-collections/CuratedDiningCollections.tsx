@@ -6,6 +6,7 @@ import { Heart } from "lucide-react";
 import {
   FAVOURITES_UPDATED_EVENT,
   getFavouriteIdsMap,
+  syncFavouritesFromBackend,
   toggleFavouriteItem,
 } from "@/lib/favourites";
 import styles from "./CuratedDiningCollections.module.css";
@@ -48,6 +49,7 @@ export const CuratedDiningCollections: React.FC<CuratedDiningCollectionsProps> =
   useEffect(() => {
     const sync = () => setSavedItems(getFavouriteIdsMap());
     sync();
+    syncFavouritesFromBackend();
     window.addEventListener(FAVOURITES_UPDATED_EVENT, sync);
     window.addEventListener("storage", sync);
     return () => {

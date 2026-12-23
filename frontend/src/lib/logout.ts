@@ -4,6 +4,7 @@ import { signOut } from "next-auth/react";
 
 import { clearCachedProfile } from "@/hooks/useSellerProfile";
 import { clearSellerNotificationCache } from "@/hooks/useSellerNotifications";
+import { clearFavouritesCache } from "@/lib/favourites";
 import { getCrossPortalUrl, getPortalFromHost } from "@/lib/portal-urls";
 
 export type AppUserRole =
@@ -53,9 +54,10 @@ export function clearAllAuthData(): void {
     // Clear session storage
     sessionStorage.clear();
 
-    // Clear module-level seller profile & notification caches
+    // Clear module-level seller profile, notification & favourites caches
     clearCachedProfile();
     clearSellerNotificationCache();
+    clearFavouritesCache();
 
     // Clear known NextAuth & Auth.js session cookies on current domain & root path
     const cookieNames = [
