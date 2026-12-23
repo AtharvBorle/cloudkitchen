@@ -6,6 +6,11 @@ import Navbar from "@/components/navbar";
 import { Footer } from "@/components/explore-desktop/footer";
 import { useHomeData, DynamicFoodItem, DynamicKitchen } from "@/lib/useHomeData";
 import { useLocation } from "@/components/location-provider";
+import {
+  FAVOURITES_UPDATED_EVENT,
+  getFavouriteIdsMap,
+  toggleFavouriteItem,
+} from "@/lib/favourites";
 import { useCart, generateCartItemId, AddonItem } from "@/context/CartContext";
 import { DietaryTag } from "@/components/common/DietaryTag";
 import { AddonCustomizationModal } from "@/components/cart/AddonCustomizationModal";
@@ -426,22 +431,36 @@ function FoodExploreContent() {
   const [favorites, setFavorites] = useState<Record<string, boolean>>({});
 
   React.useEffect(() => {
-    try {
-      const stored = localStorage.getItem("cloudkitchen_favorites");
-      if (stored) setFavorites(JSON.parse(stored));
-    } catch {}
+    const sync = () => setFavorites(getFavouriteIdsMap());
+    sync();
+    window.addEventListener(FAVOURITES_UPDATED_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(FAVOURITES_UPDATED_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
   }, []);
 
-  const toggleFavorite = (id: string, e: React.MouseEvent) => {
+  const toggleFavorite = (dish: any, e: React.MouseEvent) => {
     e.stopPropagation();
     e.preventDefault();
-    setFavorites((prev) => {
-      const next = { ...prev, [id]: !prev[id] };
-      try {
-        localStorage.setItem("cloudkitchen_favorites", JSON.stringify(next));
-      } catch {}
-      return next;
+    const id = typeof dish === "string" ? dish : dish.id;
+    const link =
+      typeof dish === "object" && dish?.sellerTrackingId
+        ? `/shop/${dish.sellerTrackingId}`
+        : typeof dish === "object" && dish?.sellerId
+          ? `/restaurant/${dish.sellerId}`
+          : `/explore-desktop?item=${encodeURIComponent(id)}`;
+    const nextState = toggleFavouriteItem({
+      id,
+      title: typeof dish === "object" ? dish.name || "Dish" : "Dish",
+      badge: typeof dish === "object" && dish.price ? `₹${dish.price}` : undefined,
+      image: typeof dish === "object" ? dish.imageUrl || dish.image || "/images/places/place-pizza.png" : "/images/places/place-pizza.png",
+      link,
+      kitchenId: typeof dish === "object" ? dish.sellerTrackingId || dish.sellerId : undefined,
+      source: "dish",
     });
+    setFavorites((prev) => ({ ...prev, [id]: nextState }));
   };
 
   // Outside click to close price, cuisine, and search popovers
@@ -3288,7 +3307,7 @@ function FoodExploreContent() {
                         {/* Top Right Favorite Button for Mobile */}
                         <button
                           type="button"
-                          onClick={(e) => toggleFavorite(dish.id, e)}
+                          onClick={(e) => toggleFavorite(dish, e)}
                           className="mobile-dish-favorite-btn"
                           aria-label={favorites[dish.id] ? "Remove from favorites" : "Add to favorites"}
                         >
