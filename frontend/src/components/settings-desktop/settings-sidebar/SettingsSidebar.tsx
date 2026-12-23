@@ -20,6 +20,7 @@ import {
   LogOut,
   LogIn,
   User,
+  Heart,
 } from "lucide-react";
 import styles from "./SettingsSidebar.module.css";
 
@@ -53,6 +54,7 @@ export const SettingsSidebar: React.FC<SettingsSidebarProps> = ({
     if (pathname?.startsWith("/payment-methods-desktop") || pathname?.startsWith("/payment-methods")) return "payment-methods";
     if (pathname?.startsWith("/delivery-addresses-desktop") || pathname?.startsWith("/delivery-addresses")) return "delivery-addresses";
     if (pathname?.startsWith("/order-history-desktop") || pathname?.startsWith("/order-history")) return "order-history";
+    if (pathname?.startsWith("/favourites") || pathname?.startsWith("/favorites")) return "favourites";
     if (pathname?.startsWith("/support/tickets") || pathname === "/dashboard/user/support") return "support-tickets";
     if (pathname?.startsWith("/support") || pathname?.startsWith("/faq")) return "help-faq";
     if (pathname?.startsWith("/terms") || pathname?.startsWith("/tc") || pathname?.startsWith("/terms-and-conditions") || pathname?.startsWith("/termsandcondition")) return "terms";
@@ -79,6 +81,8 @@ export const SettingsSidebar: React.FC<SettingsSidebarProps> = ({
         router.push("/delivery-addresses-desktop");
       } else if (tabId === "order-history") {
         router.push("/order-history-desktop");
+      } else if (tabId === "favourites") {
+        router.push("/favourites");
       } else if (tabId === "support-tickets") {
         router.push("/support/tickets");
       } else if (tabId === "help-faq") {
@@ -229,6 +233,20 @@ export const SettingsSidebar: React.FC<SettingsSidebarProps> = ({
                 <div className={styles.navItemLeft}>
                   <History size={18} className={styles.navIcon} />
                   <span>Order History</span>
+                </div>
+                <ChevronRight size={16} className={styles.chevronIcon} />
+              </button>
+
+              <button
+                type="button"
+                className={`${styles.navItem} ${
+                  currentTab === "favourites" ? styles.navItemActive : ""
+                }`}
+                onClick={() => handleTabClick("favourites")}
+              >
+                <div className={styles.navItemLeft}>
+                  <Heart size={18} className={styles.navIcon} />
+                  <span>Favourites</span>
                 </div>
                 <ChevronRight size={16} className={styles.chevronIcon} />
               </button>

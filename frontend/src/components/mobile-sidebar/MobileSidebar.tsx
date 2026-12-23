@@ -31,6 +31,8 @@ import {
   FileText,
   Shield,
   User,
+  Heart,
+  MessageSquare,
 } from "lucide-react";
 import styles from "./MobileSidebar.module.css";
 import logoImg from "@/components/navbar/logo-nav.png";
@@ -53,6 +55,8 @@ export interface MobileSidebarProps {
     | "Payment Methods"
     | "Delivery Addresses"
     | "Order History"
+    | "Favourites"
+    | "My Support Tickets"
     | "Help & Support"
     | string;
   userName?: string;
@@ -189,6 +193,12 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({
       hasBadge: false,
     },
     {
+      label: "Favourites",
+      href: "/favourites",
+      icon: <Heart className={styles.navIcon} size={18} />,
+      hasBadge: false,
+    },
+    {
       label: "Cart",
       href: "/user/cart",
       icon: <ShoppingBag className={styles.navIcon} size={19} />,
@@ -211,6 +221,16 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({
       hasBadge: false,
       isDropdown: !isSeller,
     },
+    ...(session?.user
+      ? [
+          {
+            label: "My Support Tickets",
+            href: "/support/tickets",
+            icon: <MessageSquare className={styles.navIcon} size={18} />,
+            hasBadge: false,
+          },
+        ]
+      : []),
     {
       label: "Help & Support",
       href: "/support",
@@ -315,6 +335,12 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({
     if (item.label === "Settings") {
       return isSettingsRoute;
     }
+    if (item.label === "Help & Support") {
+      return pathname === "/support";
+    }
+    if (item.label === "My Support Tickets") {
+      return Boolean(pathname?.startsWith("/support/tickets") || pathname === "/dashboard/user/support");
+    }
     if (item.href !== "/" && pathname?.startsWith(item.href)) return true;
     if (activeItem === item.label) return true;
     if (item.label === "My Orders" && activeItem === "Orders") return true;
@@ -352,7 +378,10 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({
       return pathname === "/my-subscriptions-desktop" || pathname === "/my-subscription";
     }
     if (sub.href === "/support") {
-      return pathname === "/support" || pathname?.startsWith("/support/");
+      return pathname === "/support";
+    }
+    if (sub.href === "/support/tickets") {
+      return Boolean(pathname?.startsWith("/support/tickets"));
     }
     if (sub.href === "/terms" || sub.href === "/termsandcondition") {
       return pathname === "/terms" || pathname === "/termsandcondition";

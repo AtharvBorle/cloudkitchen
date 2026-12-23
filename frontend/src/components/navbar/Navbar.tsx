@@ -28,6 +28,7 @@ import {
   Shield,
   Sparkles,
   Utensils,
+  Heart,
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { useLocation } from "@/components/location-provider";
@@ -1315,6 +1316,16 @@ export const Navbar: React.FC<NavbarProps> = ({
                                 >
                                   <Package size={16} className={styles.profileNavIcon} />
                                   <span>My Orders</span>
+                                </Link>
+
+                                <Link
+                                  href="/favourites"
+                                  className={styles.profileNavItem}
+                                  onClick={closeProfileMenu}
+                                  role="menuitem"
+                                >
+                                  <Heart size={16} className={styles.profileNavIcon} />
+                                  <span>Favourites</span>
                                 </Link>
 
                                 {/* Commented out: My Subscriptions & Explore Meal Plans (uncomment when meal subscriptions re-enabled)

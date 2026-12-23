@@ -1,8 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Image, { StaticImageData } from "next/image";
 import { Heart } from "lucide-react";
+import {
+  FAVOURITES_UPDATED_EVENT,
+  getFavouriteIdsMap,
+  toggleFavouriteItem,
+} from "@/lib/favourites";
 import styles from "./CuratedDiningCollections.module.css";
 
 import streetFoodImg from "./dining-street-food.jpg";
@@ -40,19 +45,42 @@ export const CuratedDiningCollections: React.FC<CuratedDiningCollectionsProps> =
   const router = useRouter();
   const [savedItems, setSavedItems] = useState<{ [id: string]: boolean }>({});
 
+  useEffect(() => {
+    const sync = () => setSavedItems(getFavouriteIdsMap());
+    sync();
+    window.addEventListener(FAVOURITES_UPDATED_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(FAVOURITES_UPDATED_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
+
   if (!items || items.length === 0) {
     return null;
   }
 
-  const handleHeartClick = (e: React.MouseEvent, id: string) => {
+  const handleHeartClick = (e: React.MouseEvent, item: DiningCollectionItem) => {
     e.stopPropagation();
-    setSavedItems((prev) => {
-      const nextState = !prev[id];
-      if (onWishlistToggle) {
-        onWishlistToggle(id, nextState);
-      }
-      return { ...prev, [id]: nextState };
+    const target = item.kitchenId || item.id;
+    const link =
+      target.startsWith("SHOP-") || target.startsWith("shop-")
+        ? `/shop/${target}`
+        : `/restaurant/${target}`;
+    const imgSrc = typeof item.image === "string" ? item.image : item.image.src;
+    const nextState = toggleFavouriteItem({
+      id: item.id,
+      title: item.title,
+      badge: item.badge,
+      image: imgSrc,
+      link,
+      kitchenId: item.kitchenId,
+      source: "collection",
     });
+    setSavedItems((prev) => ({ ...prev, [item.id]: nextState }));
+    if (onWishlistToggle) {
+      onWishlistToggle(item.id, nextState);
+    }
   };
 
   const handleItemClick = (item: DiningCollectionItem) => {
@@ -107,7 +135,7 @@ export const CuratedDiningCollections: React.FC<CuratedDiningCollectionsProps> =
                   className={`${styles.wishlistBtn} ${
                     isLiked ? styles.wishlistBtnActive : ""
                   }`}
-                  onClick={(e) => handleHeartClick(e, item.id)}
+                  onClick={(e) => handleHeartClick(e, item)}
                   aria-label={`Save ${item.title} to wishlist`}
                 >
                   <Heart
