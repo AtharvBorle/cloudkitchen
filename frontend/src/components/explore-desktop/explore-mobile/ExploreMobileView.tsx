@@ -22,6 +22,11 @@ import { SearchResultsSection } from "@/components/explore-desktop/search-result
 import styles from "./ExploreMobileView.module.css";
 import { MobileSidebar } from "@/components/mobile-sidebar";
 import { useLocation } from "@/components/location-provider";
+import {
+  FAVOURITES_UPDATED_EVENT,
+  getFavouriteIdsMap,
+  toggleFavouriteItem,
+} from "@/lib/favourites";
 import { CustomerNotificationBell } from "@/components/notifications";
 import logoImg from "@/components/navbar/logo-nav.png";
 import {
@@ -186,6 +191,17 @@ export const ExploreMobileView: React.FC = () => {
   const [isLangDropdownOpen, setIsLangDropdownOpen] = useState(false);
   const [activeReelIndex, setActiveReelIndex] = useState<number | null>(null);
   const [favorites, setFavorites] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    const sync = () => setFavorites(getFavouriteIdsMap());
+    sync();
+    window.addEventListener(FAVOURITES_UPDATED_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(FAVOURITES_UPDATED_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
 
   useEffect(() => {
     if (queryParam) {
@@ -398,9 +414,20 @@ export const ExploreMobileView: React.FC = () => {
     }
   }, [row2Moments]);
 
-  const toggleFavorite = (id: string, e: React.MouseEvent) => {
+  const toggleFavorite = (
+    col: { id: string; title: string; badge?: string; image: string; link: string },
+    e: React.MouseEvent
+  ) => {
     e.stopPropagation();
-    setFavorites((prev) => ({ ...prev, [id]: !prev[id] }));
+    const nextState = toggleFavouriteItem({
+      id: col.id,
+      title: col.title,
+      badge: col.badge,
+      image: col.image,
+      link: col.link,
+      source: "collection",
+    });
+    setFavorites((prev) => ({ ...prev, [col.id]: nextState }));
   };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
@@ -765,7 +792,7 @@ export const ExploreMobileView: React.FC = () => {
                     <span className={styles.pillBadge}>{col.badge}</span>
                     <button
                       className={styles.heartBtn}
-                      onClick={(e) => toggleFavorite(col.id, e)}
+                      onClick={(e) => toggleFavorite(col, e)}
                       aria-label="Favorite"
                     >
                       <Heart
