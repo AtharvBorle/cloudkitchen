@@ -3848,11 +3848,24 @@ function FoodExploreContent() {
                               {dish.sellerName || "VERIFIED KITCHEN"}
                             </span>
                           </div>
-                          <div className="mobile-card-rating-pill">
-                            <Star size={11} fill="#F97316" color="#F97316" />
-                            <span className="mobile-card-rating-val">{dish.rating && Number(dish.rating) > 0 ? Number(dish.rating).toFixed(1) : "4.8"}</span>
-                            <span className="mobile-card-rating-count">(180+)</span>
-                          </div>
+                          {(() => {
+                            const actualRatingCount =
+                              Number(dish.totalRatings) > 0
+                                ? Number(dish.totalRatings)
+                                : Number(dish.reviewsCount) || 0;
+                            const hasRating = Boolean(dish.rating && Number(dish.rating) > 0);
+                            return (
+                              <div className="mobile-card-rating-pill">
+                                <Star size={11} fill="#F97316" color="#F97316" />
+                                <span className="mobile-card-rating-val">
+                                  {hasRating ? Number(dish.rating).toFixed(1) : "0.0"}
+                                </span>
+                                <span className="mobile-card-rating-count">
+                                  ({actualRatingCount})
+                                </span>
+                              </div>
+                            );
+                          })()}
                         </div>
 
                         {/* Row 2: Dish Title */}
