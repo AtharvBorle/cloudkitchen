@@ -25,6 +25,7 @@ import { useLocation } from "@/components/location-provider";
 import {
   FAVOURITES_UPDATED_EVENT,
   getFavouriteIdsMap,
+  syncFavouritesFromBackend,
   toggleFavouriteItem,
 } from "@/lib/favourites";
 import { CustomerNotificationBell } from "@/components/notifications";
@@ -195,6 +196,7 @@ export const ExploreMobileView: React.FC = () => {
   useEffect(() => {
     const sync = () => setFavorites(getFavouriteIdsMap());
     sync();
+    syncFavouritesFromBackend();
     window.addEventListener(FAVOURITES_UPDATED_EVENT, sync);
     window.addEventListener("storage", sync);
     return () => {
@@ -769,7 +771,6 @@ export const ExploreMobileView: React.FC = () => {
         <section className={styles.featuredSection}>
           <div className={styles.sectionHeader}>
             <h2 className={styles.sectionTitle}>Featured Collections</h2>
-            <Link href="/explore-desktop" className={styles.seeAllLink}>See all</Link>
           </div>
 
           <div className={styles.collectionsGrid}>

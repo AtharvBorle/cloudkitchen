@@ -20,6 +20,7 @@ import {
   Calendar,
 } from "lucide-react";
 import { fetchApi } from "@/lib/fetch-api";
+import { useRoomModule } from "@/context/RoomModuleContext";
 import styles from "./CustomerNotificationBell.module.css";
 
 export interface CustomerNotificationItem {
@@ -79,6 +80,7 @@ export const CustomerNotificationBell: React.FC<CustomerNotificationBellProps> =
 }) => {
   const router = useRouter();
   const { data: session } = useSession();
+  const { isRoomEnabled } = useRoomModule();
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"all" | "orders" | "updates">("all");
   const [readIds, setReadIds] = useState<string[]>([]);
@@ -224,21 +226,29 @@ export const CustomerNotificationBell: React.FC<CustomerNotificationBellProps> =
         // Ignore network errors
       }
 
-      // 2. Fetch Bookings (limited to 10 most recent)
-      try {
-        const res = await fetchApi("/api/user/bookings");
-        if (res.ok && isMounted) {
-          const data = await res.json();
-          const list = Array.isArray(data) ? data : data?.bookings || data?.data || [];
-          if (Array.isArray(list)) {
-            setDynamicBookings(list.slice(0, 10));
+      // 2. Fetch Bookings only when Room module is enabled
+      if (isRoomEnabled) {
+        try {
+          const res = await fetchApi("/api/user/bookings");
+          if (res.ok && isMounted) {
+            const data = await res.json();
+            const list = Array.isArray(data) ? data : data?.bookings || data?.data || [];
+            if (Array.isArray(list)) {
+              setDynamicBookings(list.slice(0, 10));
+            }
           }
+        } catch {
+          // Ignore
         }
-      } catch {
-        // Ignore
+      } else if (isMounted) {
+        setDynamicBookings([]);
       }
 
-      // 3. Fetch Meal Subscriptions (limited to 10 most recent)
+      // 3. Meal Subscriptions module is disabled/hidden — skip unneeded API call
+      if (isMounted) {
+        setDynamicSubscriptions([]);
+      }
+      /* Commented out while meal subscriptions module is disabled:
       try {
         const res = await fetchApi("/api/user/meal-subscriptions");
         if (res.ok && isMounted) {
@@ -251,6 +261,7 @@ export const CustomerNotificationBell: React.FC<CustomerNotificationBellProps> =
       } catch {
         // Ignore
       }
+      */
     }
 
     loadUserData();
@@ -271,7 +282,7 @@ export const CustomerNotificationBell: React.FC<CustomerNotificationBellProps> =
       window.removeEventListener("customer-notifications-updated", handleOrderEvent);
       window.removeEventListener("order-status-changed", handleOrderEvent);
     };
-  }, [session]);
+  }, [session, isRoomEnabled]);
 
   // Merge real dynamic orders, bookings, and subscriptions into notification items
   const allNotifications = useMemo<CustomerNotificationItem[]>(() => {
